@@ -1,0 +1,49 @@
+# GrantLapse
+
+Temporary database access that is requested, approved, and removed on time.
+
+## The problem
+
+Someone needs production data for an hour, so they get an account. A year later the account still works. Shared admin
+passwords are worse, because the audit log cannot say who ran the query. Full access platforms solve this, but they
+are a large product to run when all a team needs is access that ends.
+
+## What makes it different
+
+- Access is a Kubernetes resource, so requests work with `kubectl`, GitOps and the web page alike
+- Every grant is a new database user for one person, so database audit logs name the real person
+- Expiry ends open sessions and drops the user; blocking new logins is not enough
+- A sweep finds and removes leftover users after an outage, and reports anything it cannot remove
+- One policy model for PostgreSQL, MySQL and SQL Server
+
+## Status
+
+Planning. No code yet, so everything above describes the goal. The tasks for each milestone are in
+[docs/roadmap.md](docs/roadmap.md).
+
+| Milestone | Target | Result |
+| --- | --- | --- |
+| M1 MVP: PostgreSQL grants that expire | 2027-06-06 | Request access with `kubectl`, approve it, and watch the user disappear on time. |
+| M2 Identity and approval | 2027-06-20 | The rules hold even against a careful insider. |
+| M3 MySQL and SQL Server | 2027-07-04 | Three engines, one behaviour. |
+| M4 Web page and audit | 2027-07-18 | Usable by people who never touch kubectl. |
+| M5 Packaging and v1.0.0 | 2027-08-01 | Someone else can install it from Artifact Hub. |
+
+## Stack
+
+Java 21, Quarkus 4, Quarkus Operator SDK, PostgreSQL, Flyway, Angular, TypeScript, Testcontainers, Helm, kind, GitHub
+Actions.
+
+Planned [Artifact Hub](https://artifacthub.io) listings: Helm chart, OLM operator.
+
+## Out of scope
+
+Proxying or recording queries, permanent accounts, creating database servers, secrets management for applications.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Report security problems as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[Apache-2.0](LICENSE).
