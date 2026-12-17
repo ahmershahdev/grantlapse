@@ -4,7 +4,7 @@ const home = `
 <section class="hero">
   <div class="intro"><p class="eyebrow">Database access control</p>
   <h1>Access with<br>an <em>end time.</em></h1>
-  <p class="lede">GrantLapse is building temporary database access for Kubernetes. One person, one policy, one expiry.</p>
+  <p class="lede">GrantLapse is building temporary database access for Kubernetes. Each request ties a person to a policy and an expiry.</p>
   <a class="cta" href="/guide">Explore the resource guide <span aria-hidden="true">↗</span></a></div>
   <figure class="instrument"><figcaption><span>Grant duration</span><span>Example</span></figcaption>
   <div class="dial"><div><b>01<span>:</span>00</b><small>HOURS : MINUTES</small></div></div>
