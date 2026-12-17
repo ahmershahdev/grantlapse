@@ -2,6 +2,8 @@ package dev.ahmershah.grantlapse.operator;
 
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
@@ -23,6 +25,67 @@ final class AuditRepository {
           .load()
           .migrate();
       migrated = true;
+    }
+  }
+
+  record Event(
+      String id,
+      String requestUid,
+      String request,
+      String policy,
+      String requester,
+      String event,
+      String phase,
+      String actor,
+      String occurredAt) {}
+
+  record Filter(String phase, String request, OffsetDateTime after, OffsetDateTime before) {}
+
+  List<Event> search(String namespace, DecisionIdentity.Actor actor, Filter filter, int limit)
+      throws SQLException {
+    migrate();
+    try (var connection = dataSource.getConnection();
+        var query =
+            connection.prepareStatement(
+                """
+          SELECT id, request_uid, request_name, policy, requester, event, phase, actor, occurred_at
+          FROM grantlapse_audit
+          WHERE namespace = ? AND (? OR requester = ? OR actor = ?)
+            AND (CAST(? AS text) IS NULL OR phase = ?)
+            AND (CAST(? AS text) IS NULL OR request_name = ?)
+            AND (CAST(? AS timestamptz) IS NULL OR occurred_at >= ?)
+            AND (CAST(? AS timestamptz) IS NULL OR occurred_at <= ?)
+          ORDER BY occurred_at DESC, id DESC LIMIT ?
+          """)) {
+      query.setString(1, namespace);
+      query.setBoolean(2, actor.administrator());
+      query.setString(3, actor.username());
+      query.setString(4, actor.username());
+      query.setString(5, filter.phase());
+      query.setString(6, filter.phase());
+      query.setString(7, filter.request());
+      query.setString(8, filter.request());
+      query.setObject(9, filter.after());
+      query.setObject(10, filter.after());
+      query.setObject(11, filter.before());
+      query.setObject(12, filter.before());
+      query.setInt(13, limit);
+      var events = new ArrayList<Event>();
+      try (var rows = query.executeQuery()) {
+        while (rows.next())
+          events.add(
+              new Event(
+                  rows.getString(1),
+                  rows.getString(2),
+                  rows.getString(3),
+                  rows.getString(4),
+                  rows.getString(5),
+                  rows.getString(6),
+                  rows.getString(7),
+                  rows.getString(8),
+                  rows.getObject(9, OffsetDateTime.class).toString()));
+      }
+      return List.copyOf(events);
     }
   }
 
