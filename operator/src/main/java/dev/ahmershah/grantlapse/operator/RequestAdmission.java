@@ -11,6 +11,8 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import tools.jackson.databind.ObjectMapper;
 
 @Path("/admission/accessrequests")
@@ -19,8 +21,14 @@ import tools.jackson.databind.ObjectMapper;
 public class RequestAdmission {
   private static final String VERSION = "admission.k8s.io/v1";
   private final ObjectMapper json;
+  private final Optional<String> operatorIdentity;
+  private static final String FINALIZER = "grantlapse.ahmershah.dev/remove-access";
 
-  public RequestAdmission(ObjectMapper json) {
+  public RequestAdmission(
+      ObjectMapper json,
+      @ConfigProperty(name = "grantlapse.auth.operator-identity")
+          Optional<String> operatorIdentity) {
+    this.operatorIdentity = operatorIdentity;
     this.json = json;
   }
 
@@ -30,6 +38,7 @@ public class RequestAdmission {
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record Request(
       String uid,
+      String namespace,
       Resource resource,
       String subResource,
       String operation,
@@ -43,7 +52,19 @@ public class RequestAdmission {
   public record User(String username) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Document(SubmittedSpec spec) {}
+  public record Document(SubmittedSpec spec, Metadata metadata) {
+    Metadata lifecycle() {
+      return metadata == null ? new Metadata(null, null) : metadata;
+    }
+  }
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record Metadata(List<String> finalizers, List<Map<String, Object>> ownerReferences) {
+    public Metadata {
+      finalizers = finalizers == null ? List.of() : List.copyOf(finalizers);
+      ownerReferences = ownerReferences == null ? List.of() : List.copyOf(ownerReferences);
+    }
+  }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record SubmittedSpec(String requester) {}
@@ -74,7 +95,11 @@ public class RequestAdmission {
     if (actor == null || actor.isBlank() || "system:anonymous".equals(actor)) {
       return deny(request, "An authenticated Kubernetes user is required");
     }
+    var next = request.object().lifecycle();
     if ("CREATE".equals(request.operation())) {
+      if (!next.finalizers().isEmpty() || !next.ownerReferences().isEmpty()) {
+        return deny(request, "New requests must have no finalizers or owner references");
+      }
       var patch = List.of(Map.of("op", "add", "path", "/spec/requester", "value", actor));
       return Map.of(
           "uid",
@@ -91,6 +116,17 @@ public class RequestAdmission {
         && request.oldObject().spec() != null
         && Objects.equals(
             request.oldObject().spec().requester(), request.object().spec().requester())) {
+      var old = request.oldObject().lifecycle();
+      String operator =
+          operatorIdentity.orElse(
+              "system:serviceaccount:" + request.namespace() + ":grantlapse-operator");
+      if (!old.ownerReferences().containsAll(next.ownerReferences())
+          || (!actor.equals(operator)
+              && ((!old.finalizers().containsAll(next.finalizers()))
+                  || old.finalizers().contains(FINALIZER)
+                      != next.finalizers().contains(FINALIZER)))) {
+        return deny(request, "AccessRequest cleanup metadata is protected");
+      }
       return Map.of("uid", request.uid(), "allowed", true);
     }
     return deny(request, "The requester is immutable");
