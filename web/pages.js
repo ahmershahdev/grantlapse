@@ -55,6 +55,9 @@ export function page(path, origin, nonce, assets, workspace = false) {
       ? "Resource guide · GrantLapse"
       : "GrantLapse · Temporary database access";
   const canonical = origin + path;
+  const image = origin + assets.social;
+  const imageAlt =
+    "GrantLapse: access with an end time for PostgreSQL, MySQL and SQL Server";
   const schema = [
     {
       "@type": "WebSite",
@@ -67,6 +70,9 @@ export function page(path, origin, nonce, assets, workspace = false) {
       name: "GrantLapse",
       codeRepository: repository,
       description: summary,
+      url: origin + "/",
+      image,
+      license: "https://www.apache.org/licenses/LICENSE-2.0",
       maintainer: {
         "@type": "Person",
         name: maintainer.name,
@@ -90,7 +96,7 @@ export function page(path, origin, nonce, assets, workspace = false) {
     });
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="theme-color" content="#153e36">
-${isPublic ? `<meta name="description" content="${summary}"><link rel="canonical" href="${canonical}"><link rel="describedby" href="${origin}/llms.txt"><meta property="og:title" content="${title}"><meta property="og:description" content="${summary}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><script type="application/ld+json" nonce="${nonce}">${JSON.stringify({ "@context": "https://schema.org", "@graph": schema })}</script>` : '<meta name="robots" content="noindex, follow">'}
+${isPublic ? `<meta name="description" content="${summary}"><link rel="canonical" href="${canonical}"><link rel="describedby" href="${origin}/llms.txt"><meta property="og:title" content="${title}"><meta property="og:description" content="${summary}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><meta property="og:site_name" content="GrantLapse"><meta property="og:image" content="${image}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${imageAlt}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${summary}"><meta name="twitter:image" content="${image}"><meta name="twitter:image:alt" content="${imageAlt}"><script type="application/ld+json" nonce="${nonce}">${JSON.stringify({ "@context": "https://schema.org", "@graph": schema })}</script>` : '<meta name="robots" content="noindex, follow">'}
 <link rel="icon" type="image/svg+xml" href="${assets.logo}"><link rel="stylesheet" href="${assets.style}">
 <script defer nonce="${nonce}" src="${assets.network}"></script>
 </head><body${isOffline ? ' data-offline="true"' : ""}><a class="skip" href="#content">Skip to content</a><header><div class="wrap bar">

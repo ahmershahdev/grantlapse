@@ -294,3 +294,224 @@ test("repository discovery files match the canonical site's current documents", 
     assert.equal(await response.text(), file);
   }
 });
+
+test("public social previews reference a cacheable full-size image", async (t) => {
+  const get = await fixture(t);
+  for (const route of ["/", "/guide"]) {
+    const html = await (await get(route)).text();
+    const match = html.match(/property="og:image" content="([^"]+)"/);
+    assert.ok(match, "Open Graph image is required");
+    const image = new URL(match[1]);
+    assert.equal(image.origin, "https://docs.example.test");
+    assert.ok(
+      html.includes('name="twitter:card" content="summary_large_image"'),
+    );
+    assert.ok(
+      html.includes('name="twitter:image" content="' + image.href + '"'),
+    );
+    const response = await get(image.pathname);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Content-Type"), "image/png");
+    assert.match(response.headers.get("Cache-Control"), /immutable/);
+    assert.equal(
+      response.headers.get("Cross-Origin-Resource-Policy"),
+      "cross-origin",
+    );
+    const content = Buffer.from(await response.arrayBuffer());
+    assert.equal(content.readUInt32BE(16), 1200);
+    assert.equal(content.readUInt32BE(20), 630);
+  }
+  const worker = await (await get("/service-worker.js")).text();
+  assert.ok(!worker.includes("social.png"));
+});
+
+test("proxy enforces request limits, origin and response boundaries", async (t) => {
+  let mode = "ok";
+  const calls = [];
+  const dashboard = {
+    authority: "https://id.example.test",
+    clientId: "grantlapse",
+    operatorOrigin: "https://operator.example.test",
+    fetcher: async (url, init) => {
+      calls.push({
+        url: url.href,
+        method: init.method,
+        headers: init.headers,
+        body: init.body?.toString(),
+      });
+      if (mode === "reject")
+        return new Response("internal secret", {
+          status: 429,
+          headers: { "Retry-After": "7" },
+        });
+      if (mode === "invalid-retry")
+        return new Response("internal secret", {
+          status: 503,
+          headers: { "Retry-After": "tomorrow" },
+        });
+      if (mode === "unavailable") throw new Error("fixture unavailable");
+      if (mode === "large")
+        return new Response("x".repeat(2 * 1024 * 1024 + 1));
+      if (mode === "csv")
+        return new Response("event\nRequested\n", {
+          headers: { "Content-Type": "text/csv" },
+        });
+      if (mode === "empty") return new Response(null, { status: 204 });
+      return new Response("{}", {
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+  };
+  const unconfigured = await fixture(t);
+  assert.equal((await unconfigured("/v1/dashboard")).status, 503);
+  for (const authority of [
+    "http://id.example.test",
+    "https://user:secret@id.example.test",
+    "https://id.example.test?a=b",
+    "https://id.example.test/#f",
+  ]) {
+    assert.throws(
+      () => createSite({ dashboard: { ...dashboard, authority } }),
+      /HTTPS/,
+    );
+  }
+  for (const options of [
+    { limit: 0 },
+    { totalLimit: -1 },
+    { limit: 1.2 },
+    { totalLimit: NaN },
+  ]) {
+    assert.throws(() => createSite(options), /Invalid public request limits/);
+  }
+  const get = await fixture(t, { dashboard });
+  const auth = { Authorization: "Bearer fixture" };
+  const jsonHeaders = { ...auth, "Content-Type": "application/json" };
+  const path = "/v1/dashboard/requests";
+  assert.equal(
+    (
+      await get(path, {
+        method: "POST",
+        headers: { ...auth, "Sec-Fetch-Site": "cross-site" },
+        body: "{}",
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await get(path, {
+        method: "POST",
+        headers: { Authorization: "Basic fixture" },
+        body: "{}",
+      })
+    ).status,
+    401,
+  );
+  assert.equal(
+    (await get(path, { method: "POST", headers: auth, body: "{}" })).status,
+    415,
+  );
+  assert.equal(
+    (
+      await get(path, {
+        method: "POST",
+        headers: jsonHeaders,
+        body: "x".repeat(8193),
+      })
+    ).status,
+    413,
+  );
+  const streamed = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(8193));
+      controller.close();
+    },
+  });
+  const rejected = await get(path, {
+    method: "POST",
+    headers: jsonHeaders,
+    body: streamed,
+    duplex: "half",
+  });
+  assert.equal(rejected.status, 413);
+  assert.equal(calls.length, 0);
+  mode = "empty";
+  assert.equal(
+    (
+      await get(path + "?ignored=yes", {
+        method: "POST",
+        headers: {
+          ...jsonHeaders,
+          Origin: "https://docs.example.test",
+          "Sec-Fetch-Site": "same-origin",
+          Cookie: "fixture",
+        },
+        body: "{}",
+      })
+    ).status,
+    204,
+  );
+  assert.deepEqual(calls[0], {
+    url: "https://operator.example.test/v1/dashboard/requests",
+    method: "POST",
+    headers: {
+      Authorization: "Bearer fixture",
+      "Content-Type": "application/json",
+    },
+    body: "{}",
+  });
+  mode = "csv";
+  const csv = await get("/v1/audit?format=csv&phase=Requested", {
+    headers: auth,
+  });
+  assert.equal(csv.status, 200);
+  assert.equal(
+    csv.headers.get("Content-Disposition"),
+    "attachment; filename=grantlapse-audit.csv",
+  );
+  assert.match(await csv.text(), /Requested/);
+  assert.equal(
+    calls.at(-1).url,
+    "https://operator.example.test/v1/audit?format=csv&phase=Requested",
+  );
+  mode = "reject";
+  const limited = await get("/v1/dashboard", { headers: auth });
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("Retry-After"), "7");
+  assert.equal(await limited.text(), "Request rejected");
+  mode = "invalid-retry";
+  const rejectedUpstream = await get("/v1/dashboard", { headers: auth });
+  assert.equal(rejectedUpstream.status, 503);
+  assert.equal(rejectedUpstream.headers.get("Retry-After"), null);
+  mode = "unavailable";
+  assert.equal((await get("/v1/dashboard", { headers: auth })).status, 502);
+  mode = "large";
+  assert.equal((await get("/v1/dashboard", { headers: auth })).status, 413);
+});
+
+test("the peer table stays bounded under a distributed request burst", async (t) => {
+  let time = 0;
+  const get = await fixture(t, {
+    limit: 1,
+    totalLimit: 10000,
+    now: () => time,
+    peerAddress: (request) => request.headers["x-fixture-peer"],
+  });
+  const ping = (peer) =>
+    get("/health", {
+      method: "HEAD",
+      headers: { "X-Fixture-Peer": String(peer) },
+    });
+  let accepted = 0;
+  for (let offset = 0; offset < 8192; offset += 128) {
+    const results = await Promise.all(
+      Array.from({ length: 128 }, (_, index) => ping(offset + index)),
+    );
+    accepted += results.filter((result) => result.status === 204).length;
+  }
+  assert.equal(accepted, 8192);
+  assert.equal((await ping(8192)).status, 429);
+  assert.equal((await ping(0)).status, 429);
+  time = 60000;
+  assert.equal((await ping(8192)).status, 204);
+});

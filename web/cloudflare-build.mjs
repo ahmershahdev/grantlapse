@@ -14,6 +14,7 @@ for (const file of [
   "dashboard-server.js",
   "site.css",
   "logo.svg",
+  "social.png",
   "network.js",
   "worker.js",
 ]) {

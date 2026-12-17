@@ -21,10 +21,16 @@ function asset(file, type) {
 const style = asset("site.css", "text/css; charset=utf-8");
 const logo = asset("logo.svg", "image/svg+xml");
 const network = asset("network.js", "text/javascript; charset=utf-8");
+const social = asset("social.png", "image/png");
 const assets = new Map(
-  [style, logo, network].map((entry) => [entry.path, entry]),
+  [style, logo, network, social].map((entry) => [entry.path, entry]),
 );
-const paths = { style: style.path, logo: logo.path, network: network.path };
+const paths = {
+  style: style.path,
+  logo: logo.path,
+  network: network.path,
+  social: social.path,
+};
 const workerSource = readFileSync(
   new URL("worker.js", import.meta.url),
   "utf8",
@@ -36,7 +42,7 @@ function cacheEntry(type, bytes) {
 }
 
 function worker(origin) {
-  const precache = ["/offline", ...assets.keys()];
+  const precache = ["/offline", style.path, logo.path, network.path];
   const version = createHash("sha256")
     .update(workerSource)
     .update(page("/offline", origin, "version", paths))
@@ -192,6 +198,8 @@ export function createSite({
       }
       const file = assets.get(path);
       if (file) {
+        if (file === social)
+          res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
         return cached(file, "public, max-age=31536000, immutable");
       }
       const document = machinePages.get(path);

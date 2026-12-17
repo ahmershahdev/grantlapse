@@ -70,9 +70,12 @@ GrantLapse v0.1.0 is a public preview. Managing real access requires a configure
 - [Architecture](${wiki}/Architecture-and-data-model.md): Resource model, grant state machine and audit database ERD.
 - [Audit and notifications](${wiki}/Audit-and-notifications.md): Ledger, filters, delivery settings and metrics.
 - [Security model](${source}/docs/threat-model.md): Trust boundaries and executable abuse checks.
+- [Database administrator permissions](${source}/docs/database-permissions.md): Tested dedicated-account privileges for each engine.
 
 ## Optional
 
+- [Artifact Hub Helm chart](https://artifacthub.io/packages/helm/grantlapse/grantlapse): Signed OCI package and verified publisher.
+- [OLM bundle](${source}/olm/README.md): Own-namespace operator installation.
 - [Preview release](${repository}/releases/tag/v0.1.0): Signed images, Helm chart, archives and checksums.
 - [Roadmap](${source}/docs/roadmap.md): Implemented milestones and future v1.0 work.
 - [Contributing](${source}/CONTRIBUTING.md): Build, testing and contribution workflow.
@@ -91,15 +94,15 @@ The release includes a Helm chart, signed Linux AMD64 and ARM64 images, SPDX SBO
 
 ## Installation
 
-Kubernetes 1.34 or later and Helm are required. Install the public chart:
+Kubernetes 1.34 or later and Helm are required. Install the signed OCI chart:
 
 \`\`\`bash
-helm upgrade --install grantlapse \\
-  ${repository}/releases/download/v0.1.0/grantlapse-0.1.0.tgz \\
+helm upgrade --install grantlapse oci://ghcr.io/ahmershahdev/charts/grantlapse \\
+  --version 0.1.1 \\
   --namespace grantlapse --create-namespace
 \`\`\`
 
-Configure a TLS-verified database endpoint, admin Secret, predefined role and AccessPolicy. For the Angular dashboard, configure the Kubernetes API server to trust the OIDC issuer and map usernames used by the policy. Set web.oidcAuthority, web.oidcClientId and operator.audience in Helm. Register the configured HTTPS origin plus /dashboard/ as the authorization-code redirect URI.
+Configure a TLS-verified database endpoint, admin Secret, predefined role and AccessPolicy. Use the tested [database administrator permissions](${repository}/blob/main/docs/database-permissions.md). For the Angular dashboard, configure the Kubernetes API server to trust the OIDC issuer and map usernames used by the policy. Set web.oidcAuthority, web.oidcClientId and operator.audience in Helm. Register the configured HTTPS origin plus /dashboard/ as the authorization-code redirect URI.
 
 ${resources.map(([kind, , body]) => "## " + kind + "\n\n" + body).join("\n\n")}
 
