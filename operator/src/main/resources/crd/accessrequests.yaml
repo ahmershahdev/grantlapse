@@ -38,6 +38,8 @@ spec:
                 expiresAt: {type: string, format: date-time}
                 approvedBy: {type: string, minLength: 1, maxLength: 253}
                 verifiedRequester: {type: string, minLength: 1, maxLength: 253}
+                revokedBy: {type: string, minLength: 1, maxLength: 253}
+                revokedAt: {type: string, format: date-time}
                 approvedAt: {type: string, format: date-time}
                 serverRef: {type: string, minLength: 1, maxLength: 253}
                 serverUid: {type: string, minLength: 1, maxLength: 64}

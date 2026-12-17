@@ -16,7 +16,7 @@ class DecisionIdentityTest {
 
   @Test
   void acceptsOnlyAuthenticatedTokensForTheConfiguredAudience() {
-    var auth = new DecisionIdentity(client, "fixture");
+    var auth = new DecisionIdentity(client, "fixture", java.util.Optional.of("operations"));
     assertThrows(NotAuthorizedException.class, () -> auth.authenticate(null));
     assertThrows(NotAuthorizedException.class, () -> auth.authenticate("Basic ignored"));
     String path = "/apis/authentication.k8s.io/v1/tokenreviews";
@@ -24,12 +24,13 @@ class DecisionIdentityTest {
       String response =
           """
         {"apiVersion":"authentication.k8s.io/v1","kind":"TokenReview",
-        "status":{"authenticated":true,"audiences":["%s"],"user":{"username":"manager"}}}
+        "status":{"authenticated":true,"audiences":["%s"],"user":{"username":"manager","groups":["operations"]}}}
         """
               .formatted(audience);
       server.expect().post().withPath(path).andReturn(201, response).once();
       if (audience.equals("fixture")) {
-        assertEquals("manager", auth.authenticate("Bearer fixture-token"));
+        assertEquals(
+            new DecisionIdentity.Actor("manager", true), auth.authenticate("Bearer fixture-token"));
       } else {
         assertThrows(NotAuthorizedException.class, () -> auth.authenticate("Bearer fixture-token"));
       }

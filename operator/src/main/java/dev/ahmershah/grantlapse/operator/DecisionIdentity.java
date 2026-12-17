@@ -7,22 +7,28 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.ServiceUnavailableException;
 import java.util.List;
+import java.util.Optional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 @ApplicationScoped
 public class DecisionIdentity {
   private final KubernetesClient client;
   private final String audience;
+  private final Optional<String> adminGroup;
+
+  public record Actor(String username, boolean administrator) {}
 
   public DecisionIdentity(
       KubernetesClient client,
       @ConfigProperty(name = "grantlapse.auth.audience", defaultValue = "grantlapse.ahmershah.dev")
-          String audience) {
+          String audience,
+      @ConfigProperty(name = "grantlapse.auth.admin-group") Optional<String> adminGroup) {
     this.client = client;
     this.audience = audience;
+    this.adminGroup = adminGroup;
   }
 
-  public String authenticate(String header) {
+  public Actor authenticate(String header) {
     if (header == null
         || header.length() > 16384
         || !header.matches("(?i:Bearer) [A-Za-z0-9._~+/=-]+")) {
@@ -44,7 +50,8 @@ public class DecisionIdentity {
           && status.getUser() != null) {
         var name = status.getUser().getUsername();
         if (name != null && !name.isBlank() && !"system:anonymous".equals(name)) {
-          return name;
+          var groups = status.getUser().getGroups();
+          return new Actor(name, groups != null && adminGroup.filter(groups::contains).isPresent());
         }
       }
     } catch (KubernetesClientException unavailable) {
