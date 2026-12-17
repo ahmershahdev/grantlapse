@@ -7,7 +7,7 @@ and the README describes what now works. Each item is one pull request, or sever
 
 Target: 2027-06-06. Request access with `kubectl`, approve it, and watch the user disappear on time.
 
-- [ ] Maven multi-module skeleton with the wrapper, formatting, unit tests and CI
+- [x] Maven multi-module skeleton with the wrapper, formatting, unit tests and CI
 - [ ] `DatabaseServer`, `AccessPolicy` and `AccessRequest` resources with schema validation
 - [ ] State machine with a test for every allowed and rejected transition
 - [ ] Create a PostgreSQL user with the policy role and deliver the password in a Secret

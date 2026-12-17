@@ -1,0 +1,12 @@
+{
+  "name": "grantlapse-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "prettier --check .",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}
