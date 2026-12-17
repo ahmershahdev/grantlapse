@@ -10,7 +10,7 @@ Use Kubernetes 1.34 or newer with OLM installed. Verify the signed preview bundl
 cosign verify --certificate-identity \
   https://github.com/ahmershahdev/grantlapse/.github/workflows/publish-olm.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/ahmershahdev/grantlapse-olm-bundle:1.0.0
+  ghcr.io/ahmershahdev/grantlapse-olm-bundle:1.0.1
 ```
 
 Create the namespace and an OperatorGroup targeting its own namespace, then install the bundle using Operator SDK.
@@ -23,7 +23,7 @@ kind: OperatorGroup
 metadata: {name: grantlapse, namespace: grantlapse}
 spec: {targetNamespaces: [grantlapse]}
 YAML
-operator-sdk run bundle ghcr.io/ahmershahdev/grantlapse-olm-bundle:1.0.0 --namespace grantlapse
+operator-sdk run bundle ghcr.io/ahmershahdev/grantlapse-olm-bundle:1.0.1 --namespace grantlapse
 ```
 
 Configure database endpoints, predefined roles and administrator Secrets before creating requests. The operator

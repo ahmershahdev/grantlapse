@@ -3,6 +3,7 @@
 import argparse
 import base64
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -133,6 +134,15 @@ def generate(destination, rendered, image, version):
                                                   "operations": ["CREATE", "UPDATE"], "resources": ["accessrequests"],
                                                   "scope": "Namespaced"}]}],
            }}
+    current = tuple(map(int, version.split(".")))
+    previous = max(
+        (path.name for path in OUTPUT.iterdir() if path.is_dir()
+         and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", path.name)
+         and path.name.startswith("0.") == version.startswith("0.")
+         and tuple(map(int, path.name.split("."))) < current),
+        key=lambda value: tuple(map(int, value.split("."))), default=None)
+    if previous is not None:
+        csv["spec"]["replaces"] = f"grantlapse.v{previous}"
     write_yaml(manifests / f"{name}.clusterserviceversion.yaml", csv)
     channel = "preview" if version.startswith("0.") else "stable"
     write_yaml(destination / "metadata/annotations.yaml", {"annotations": {
@@ -162,6 +172,8 @@ def main():
     args = parser.parse_args()
     rendered = sys.stdin.read()
     version = args.version or str(yaml.safe_load((CHART / "Chart.yaml").read_text(encoding="utf-8"))["appVersion"])
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        parser.error("Expected a numeric major.minor.patch version")
     image = args.image or yaml.safe_load((CHART / "values.yaml").read_text(encoding="utf-8"))["operator"]["image"]
     destination = OUTPUT / version
     if args.check:
