@@ -33,6 +33,8 @@ The SQL Server adapter is under development. Its live container test is enabled 
 `GRANTLAPSE_SQLSERVER_EULA=Y` indicates acceptance of the Microsoft SQL Server container license.
 CI uses the repository variable of the same name.
 The SQL Server engine remains outside the registered DatabaseServer schema pending live verification.
+The same container-backed grant contract runs against PostgreSQL and MySQL on every Maven verification.
+The SQL Server fixture uses that contract when the license opt-in is set.
 
 ## Status
 

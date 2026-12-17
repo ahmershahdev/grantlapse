@@ -14,7 +14,11 @@ import org.junit.jupiter.api.Test;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-class PostgresGrantsTest {
+class PostgresGrantsTest extends GrantContract {
+  PostgresGrantsTest() {
+    super(grants, admin, policyRole);
+  }
+
   static final PostgreSQLContainer database = new PostgreSQLContainer("postgres:17-alpine");
   static final PGSimpleDataSource admin = new PGSimpleDataSource();
   static final PostgresGrants grants = new PostgresGrants(admin);
@@ -73,6 +77,12 @@ class PostgresGrantsTest {
       sql.execute(
           """
           CREATE ROLE "Quarterly ""Readers"" O'Brien" NOLOGIN
+          """);
+      sql.execute("CREATE TABLE report (id int)");
+      sql.execute("INSERT INTO report VALUES (1)");
+      sql.execute(
+          """
+          GRANT SELECT ON report TO "Quarterly ""Readers"" O'Brien"
           """);
     }
   }
