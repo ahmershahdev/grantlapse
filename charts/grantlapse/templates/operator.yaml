@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-operator
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: {{ .Release.Name }}-operator}
+  template:
+    metadata:
+      labels: {app: {{ .Release.Name }}-operator}
+    spec:
+      serviceAccountName: {{ .Release.Name }}-operator
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: operator
+          image: {{ .Values.operator.image | quote }}
+          imagePullPolicy: {{ .Values.operator.pullPolicy }}
+          ports:
+            - {name: https, containerPort: 8443}
+            - {name: metrics, containerPort: 9000}
+          readinessProbe: {tcpSocket: {port: https}}
+          livenessProbe: {tcpSocket: {port: https}, initialDelaySeconds: 15}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources: {{ toYaml .Values.operator.resources | nindent 12 }}
+          env:
+            - {name: QUARKUS_HTTP_SSL_CERTIFICATE_FILES, value: /tls/tls.crt}
+            - {name: QUARKUS_HTTP_SSL_CERTIFICATE_KEY_FILES, value: /tls/tls.key}
+            - {name: QUARKUS_HTTP_INSECURE_REQUESTS, value: disabled}
+            - {name: QUARKUS_OPERATOR_SDK_NAMESPACES, value: {{ .Release.Namespace }}}
+            - {name: QUARKUS_KUBERNETES_CLIENT_NAMESPACE, value: {{ .Release.Namespace }}}
+            - {name: GRANTLAPSE_AUTH_AUDIENCE, value: {{ .Values.operator.audience | quote }}}
+            - {name: GRANTLAPSE_AUTH_OPERATOR_IDENTITY, value: "system:serviceaccount:{{ .Release.Namespace }}:{{ .Release.Name }}-operator"}
+            {{- with .Values.operator.adminGroup }}
+            - {name: GRANTLAPSE_AUTH_ADMIN_GROUP, value: {{ . | quote }}}
+            {{- end }}
+            {{- if .Values.operator.trustSecret }}
+            - {name: JAVA_TOOL_OPTIONS, value: "-Djavax.net.ssl.trustStore=/trust/trust.p12 -Djavax.net.ssl.trustStorePassword=changeit"}
+            {{- end }}
+          {{- with .Values.operator.configurationSecret }}
+          envFrom:
+            - secretRef: {name: {{ . | quote }}}
+          {{- end }}
+          volumeMounts:
+            - {name: tls, mountPath: /tls, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+            {{- if .Values.operator.trustSecret }}
+            - {name: trust, mountPath: /trust, readOnly: true}
+            {{- end }}
+      volumes:
+        - name: tls
+          secret:
+            secretName: {{ .Values.tls.existingSecret | default (printf "%s-operator-tls" .Release.Name) }}
+        - {name: tmp, emptyDir: {}}
+        {{- with .Values.operator.trustSecret }}
+        - name: trust
+          secret: {secretName: {{ . | quote }}}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-operator
+spec:
+  selector: {app: {{ .Release.Name }}-operator}
+  ports:
+    - {name: https, port: 443, targetPort: https}
+    - {name: metrics, port: 9000, targetPort: metrics}
