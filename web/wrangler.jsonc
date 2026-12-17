@@ -24,6 +24,7 @@
       ],
       "fallthrough": true,
     },
+    { "type": "Data", "globs": ["social.png"], "fallthrough": false },
     {
       "type": "Text",
       "globs": [

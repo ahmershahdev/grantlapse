@@ -210,7 +210,11 @@ test("dashboard signs in, submits and reviews requests without storing tokens", 
     requests[1].actions = [];
     return route.fulfill({ status: 204 });
   });
-  await page.goto(origin + "/dashboard/");
+  const redirect = await fetch(origin + "/dashboard", { redirect: "manual" });
+  assert.equal(redirect.status, 308);
+  assert.equal(redirect.headers.get("Location"), "/dashboard/");
+  await page.goto(origin);
+  await page.getByRole("link", { name: "Dashboard" }).click();
   const signIn = page.getByRole("button", { name: "Sign in securely" });
   await signIn.waitFor();
   await page.keyboard.press("Tab");

@@ -58,6 +58,15 @@ test("read the public guide on desktop and mobile with the keyboard", async (t) 
 
 test("offline navigation uses a safe fallback and recovers the original URL", async (t) => {
   const site = createSite({ origin: "https://docs.example.test" });
+  const handler = site.listeners("request")[0];
+  let healthy = true;
+  site.removeListener("request", handler);
+  site.on("request", (request, response) => {
+    if (!healthy && request.url === "/health") {
+      response.writeHead(503, { "Cache-Control": "no-store" });
+      response.end();
+    } else handler(request, response);
+  });
   site.listen(0, "127.0.0.1");
   await once(site, "listening");
   t.after(() => new Promise((done) => site.close(done)));
@@ -97,11 +106,11 @@ test("offline navigation uses a safe fallback and recovers the original URL", as
       (path) => path === "/offline" || path.startsWith("/assets/"),
     ),
   );
-  await page.route("**/health", (route) => route.abort());
+  healthy = false;
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await page.locator("#network-status:not([hidden])").waitFor();
   assert.equal(await page.evaluate(() => navigator.onLine), true);
-  await page.unroute("**/health");
+  healthy = true;
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await page.locator("#network-status[hidden]").waitFor({ state: "attached" });
   await context.setOffline(true);
