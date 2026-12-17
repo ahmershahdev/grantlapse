@@ -17,7 +17,18 @@ test("rejects insecure or ambiguous public origins", () => {
     "https://example.test/path",
     "https://example.test/?q=1",
     "https://example.test/#top",
+    "https://data..example.test",
+    "https://docs_internal.example.test",
+    "https://a&b.example.test",
   ]) {
     assert.throws(() => publicOrigin(value));
   }
+});
+
+test("accepts international domain names and bracketed IPv6 origins", () => {
+  assert.equal(
+    publicOrigin("https://bücher.example"),
+    "https://xn--bcher-kva.example",
+  );
+  assert.equal(publicOrigin("https://[::1]:8443"), "https://[::1]:8443");
 });
