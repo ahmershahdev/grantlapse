@@ -6,7 +6,16 @@ bundle="${2:?Provide the generated bundle directory}"
 namespace=grantlapse-olm-test
 kube=(kubectl --context "$context")
 "${kube[@]}" create namespace "$namespace"
-trap '"${kube[@]}" delete namespace "$namespace" --wait=false' EXIT
+cleanup() {
+  local result=$?
+  if ((result != 0)); then
+    "${kube[@]}" -n "$namespace" get csv,deploy,pods,events -o wide || true
+    "${kube[@]}" -n "$namespace" describe csv || true
+    "${kube[@]}" -n "$namespace" logs deployment/grantlapse-operator --tail=100 || true
+  fi
+  "${kube[@]}" delete namespace "$namespace" --wait=false
+}
+trap cleanup EXIT
 
 operator-sdk bundle validate "$bundle"
 operator-sdk scorecard "$bundle" --namespace "$namespace" --wait-time 3m --output json > "$RUNNER_TEMP/olm-scorecard.json"
@@ -27,6 +36,9 @@ metadata:
 spec:
   targetNamespaces: [$namespace]
 YAML
+# A direct CSV installation lacks the RBAC resources normally created by an InstallPlan.
+helm template grantlapse charts/grantlapse --namespace "$namespace" --show-only templates/rbac.yaml | \
+  "${kube[@]}" -n "$namespace" apply -f -
 "${kube[@]}" -n "$namespace" apply -f "$bundle/manifests"
 csv=$("${kube[@]}" -n "$namespace" get csv -o jsonpath='{.items[0].metadata.name}')
 "${kube[@]}" -n "$namespace" wait --for=jsonpath='{.status.phase}'=Succeeded "csv/$csv" --timeout=5m
