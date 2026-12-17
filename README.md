@@ -22,6 +22,10 @@ The Java 21 modules and web tooling build in CI. Run `./mvnw verify` from the re
 In `web/`, run `npm ci`, `npm run lint` and `npm test`. Database provisioning is in development.
 Track the implementation in [docs/roadmap.md](docs/roadmap.md).
 
+Install the namespaced `DatabaseServer`, `AccessPolicy` and `AccessRequest` schemas with
+`kubectl apply -f operator/src/main/resources/crd`. The API validates request durations, policy fields and immutable
+request specifications. Installing these definitions alone registers the resource types.
+
 | Milestone | Target | Result |
 | --- | --- | --- |
 | M1 MVP: PostgreSQL grants that expire | 2027-06-06 | Request access with `kubectl`, approve it, and watch the user disappear on time. |
