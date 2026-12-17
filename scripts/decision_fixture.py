@@ -3,6 +3,7 @@ import json
 import re
 import ssl
 import subprocess
+import uuid
 
 from lifecycle_fixture import ROOT, run, stop, wait_for
 
@@ -64,11 +65,18 @@ def exercise_decisions(kube, namespace, certificate):
         )
         tokens = {}
         accounts = {}
+        audience = json.loads(run(*kube, "get", "--raw", "/.well-known/openid-configuration"))["issuer"]
         for name in ["analyst", "manager", "outsider"]:
             run(*kube, "create", "serviceaccount", name)
             accounts[name] = f"system:serviceaccount:{namespace}:{name}"
             tokens[name] = run(
-                *kube, "create", "token", name, "--audience=grantlapse.ahmershah.dev", "--duration=10m"
+                *kube,
+                "create",
+                "token",
+                name,
+                "--audience=grantlapse.ahmershah.dev",
+                "--audience=" + audience,
+                "--duration=10m",
             )
         run(
             *kube,
@@ -156,6 +164,32 @@ def exercise_decisions(kube, namespace, certificate):
         assert dashboard(tokens["outsider"])["requests"] == []
         assert dashboard(tokens["analyst"])["policies"][0]["name"] == "reports"
         assert dashboard(tokens["manager"])["requests"][0]["actions"] == ["revoke"]
+
+        identifier = str(uuid.uuid4())
+        submission = {"id": identifier, "policy": "reports", "durationMinutes": 1, "reason": "Dashboard test"}
+
+        def submit(token, body):
+            conn = http.client.HTTPSConnection("127.0.0.1", port, context=trust, timeout=10)
+            try:
+                conn.request(
+                    "POST",
+                    "/v1/dashboard/requests",
+                    json.dumps(body),
+                    {"Authorization": "Bearer " + token, "Content-Type": "application/json"},
+                )
+                response = conn.getresponse()
+                assert response.getheader("Cache-Control") == "no-store"
+                return response.status
+            finally:
+                conn.close()
+
+        assert submit(tokens["outsider"], submission) == 403
+        assert submit(tokens["analyst"], {**submission, "durationMinutes": 6}) == 400
+        assert submit(tokens["analyst"], submission) == 201
+        assert submit(tokens["analyst"], submission) == 200
+        assert submit(tokens["analyst"], {**submission, "reason": "Changed"}) == 409
+        submitted = json.loads(run(*kube, "get", "accessrequest", "request-" + identifier, "-o", "json"))
+        assert submitted["spec"]["requester"] == accounts["analyst"]
         assert post(None, "confirm", initial, {"Cookie": "session=fixture"}) == 401
         assert post(tokens["analyst"], "confirm", initial, {"Sec-Fetch-Site": "cross-site"}) == 403
         assert post(tokens["analyst"], "confirm", initial, {"Origin": "https://elsewhere.test"}) == 403
