@@ -131,10 +131,50 @@ test("dashboard signs in, submits and reviews requests without storing tokens", 
   await page.route("**/v1/**", async (route) => {
     const request = route.request();
     assert.equal(request.headers().authorization, "Bearer " + token);
+    const path = new URL(request.url());
+    if (path.pathname.endsWith("/credential")) {
+      assert.equal(path.searchParams.get("uid"), "active");
+      return route.fulfill({
+        json: {
+          username: "gl_fixture",
+          password: "fixture-password",
+          engine: "PostgreSQL",
+          host: "db",
+          port: 5432,
+          database: "reports",
+          expiresAt: requests[0].expiresAt,
+        },
+      });
+    }
+    if (path.pathname === "/v1/audit") {
+      if (path.searchParams.get("format") === "csv")
+        return route.fulfill({
+          status: 200,
+          contentType: "text/csv",
+          body: "event\nRequested\n",
+        });
+      return route.fulfill({
+        json: {
+          events: [
+            {
+              id: "audit",
+              request: "active",
+              policy: "reports",
+              event: "Requested",
+              phase: "Requested",
+              actor: "alice",
+              occurredAt: "2026-12-17T12:00:00Z",
+            },
+          ],
+          truncated: false,
+        },
+      });
+    }
     if (request.method() === "GET")
       return route.fulfill({
         json: {
           username: "alice",
+          auditAvailable: true,
           policies: [
             {
               name: "reports",
@@ -181,6 +221,18 @@ test("dashboard signs in, submits and reviews requests without storing tokens", 
   );
   await page.keyboard.press("Enter");
   await page.getByRole("heading", { name: "Manage your access." }).waitFor();
+  await page.getByRole("button", { name: "Reveal credentials" }).click();
+  await page.getByText("fixture-password", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Hide credentials" }).click();
+  await page
+    .getByText("fixture-password", { exact: true })
+    .waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Audit history" }).waitFor();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export CSV" }).click(),
+  ]);
+  assert.equal(download.suggestedFilename(), "grantlapse-audit.csv");
   await page.evaluate(axe.source);
   const result = await page.evaluate(() =>
     window.axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }),
@@ -196,7 +248,11 @@ test("dashboard signs in, submits and reviews requests without storing tokens", 
     .click();
   await page.getByText("Check report").waitFor();
   await page.getByRole("button", { name: "approve", exact: true }).click();
-  await page.getByText("Approved", { exact: true }).waitFor();
+  await page
+    .locator(".request")
+    .filter({ hasText: "Review report" })
+    .getByText("Approved", { exact: true })
+    .waitFor();
   assert.equal(
     await page.evaluate(() => document.documentElement.scrollWidth),
     390,

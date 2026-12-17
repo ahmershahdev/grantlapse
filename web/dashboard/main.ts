@@ -3,6 +3,7 @@ import { FormsModule } from "@angular/forms";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { User, UserManager } from "oidc-client-ts";
 import { openSession } from "./session";
+import { AuditPanel } from "./audit-panel";
 
 interface Policy {
   name: string;
@@ -28,11 +29,21 @@ interface Dashboard {
   username: string;
   policies: Policy[];
   requests: Access[];
+  auditAvailable?: boolean;
+}
+interface Credential {
+  username: string;
+  password: string;
+  engine: string;
+  host: string;
+  port: number;
+  database: string;
+  expiresAt: string;
 }
 
 @Component({
   selector: "grant-workspace",
-  imports: [FormsModule],
+  imports: [FormsModule, AuditPanel],
   templateUrl: "./workspace.html",
 })
 class Workspace implements OnInit, OnDestroy {
@@ -42,6 +53,9 @@ class Workspace implements OnInit, OnDestroy {
   readonly message = signal("");
   readonly busy = signal(false);
   readonly now = signal(Date.now());
+  readonly credentials = signal<Credential | null>(null);
+  readonly revealedFor = signal<string | null>(null);
+  readonly loadAudit = (path: string) => this.api(path);
   readonly sections = computed(() => {
     const data = this.data();
     if (!data) return [];
@@ -59,6 +73,8 @@ class Workspace implements OnInit, OnDestroy {
   private manager?: UserManager;
   private user?: User;
   private timer?: ReturnType<typeof setInterval>;
+  private credentialTimer?: ReturnType<typeof setTimeout>;
+  private credentialRevision = 0;
   private revision = 0;
   private requestId = crypto.randomUUID();
 
@@ -84,6 +100,9 @@ class Workspace implements OnInit, OnDestroy {
     }
     this.timer = setInterval(() => {
       this.now.set(Date.now());
+      const credential = this.credentials();
+      if (credential && Date.parse(credential.expiresAt) <= this.now())
+        this.hideCredentials();
       if (
         this.user &&
         !document.hidden &&
@@ -96,6 +115,7 @@ class Workspace implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     clearInterval(this.timer);
+    this.hideCredentials();
   }
 
   async signIn() {
@@ -117,6 +137,7 @@ class Workspace implements OnInit, OnDestroy {
     this.reason = "";
     this.policy = "";
     this.requestId = crypto.randomUUID();
+    this.hideCredentials();
     this.revision++;
   }
 
@@ -153,6 +174,13 @@ class Workspace implements OnInit, OnDestroy {
       const data: Dashboard = await (await this.api("/v1/dashboard")).json();
       if (version !== this.revision) return;
       this.data.set(data);
+      if (
+        this.revealedFor() &&
+        !data.requests.some(
+          (r) => r.uid === this.revealedFor() && r.phase === "Active",
+        )
+      )
+        this.hideCredentials();
     } catch (error) {
       if (version === this.revision)
         this.message.set(
@@ -191,6 +219,8 @@ class Workspace implements OnInit, OnDestroy {
 
   async decide(request: Access, action: string) {
     if (this.busy() || !request.actions.includes(action)) return;
+    if (action === "revoke" && this.revealedFor() === request.uid)
+      this.hideCredentials();
     await this.mutate(
       "/v1/requests/" + encodeURIComponent(request.name) + "/decision",
       {
@@ -198,6 +228,50 @@ class Workspace implements OnInit, OnDestroy {
         resourceVersion: request.resourceVersion,
         action,
       },
+    );
+  }
+
+  async reveal(request: Access) {
+    if (this.busy() || !this.canReveal(request)) return;
+    this.hideCredentials();
+    const version = this.credentialRevision;
+    this.busy.set(true);
+    try {
+      const value: Credential = await (
+        await this.api(
+          "/v1/requests/" +
+            encodeURIComponent(request.name) +
+            "/credential?uid=" +
+            encodeURIComponent(request.uid),
+        )
+      ).json();
+      if (
+        version !== this.credentialRevision ||
+        Date.parse(value.expiresAt) <= Date.now()
+      )
+        return;
+      this.credentials.set(value);
+      this.revealedFor.set(request.uid);
+      this.credentialTimer = setTimeout(() => this.hideCredentials(), 30000);
+    } catch {
+      this.message.set("Credentials are unavailable. Refresh the request.");
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  hideCredentials() {
+    clearTimeout(this.credentialTimer);
+    this.credentialRevision++;
+    this.credentials.set(null);
+    this.revealedFor.set(null);
+  }
+
+  canReveal(request: Access) {
+    return (
+      request.phase === "Active" &&
+      !!request.expiresAt &&
+      Date.parse(request.expiresAt) > this.now()
     );
   }
 

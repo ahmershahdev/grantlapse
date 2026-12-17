@@ -40,6 +40,15 @@ Give authorized requesters namespace-scoped create permission on AccessRequest. 
 requester's own token so admission stamps the authenticated identity. Review actions use the operator's
 TokenReview and policy checks. The public guide is available without identity configuration.
 
+## Audit history
+
+Configure a dedicated PostgreSQL database with `QUARKUS_DATASOURCE__AUDIT__JDBC_URL`,
+`QUARKUS_DATASOURCE__AUDIT__USERNAME` and `QUARKUS_DATASOURCE__AUDIT__PASSWORD` from runtime configuration.
+Use a TLS-verified JDBC URL. Flyway creates the append-only ledger and projects Kubernetes lifecycle
+events into it every ten seconds. The dashboard supports phase, request name and time filters with CSV
+export. Requesters and decision actors see their records, while configured administrators can review
+the namespace. Audit records contain identity and lifecycle data without database credentials.
+
 ## MySQL access
 
 Register a `DatabaseServer` with engine `MySQL`, a TLS-verified MySQL 8.4 endpoint, and an admin Secret

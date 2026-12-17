@@ -106,9 +106,33 @@
         <span>{{ request.phase }}</span><small>{{ remaining(request) }}</small>
       </div>
       @if (request.credentialSecret) {
-      <p class="credential">
-        Credential Secret <code>{{ request.credentialSecret }}</code>
-      </p>
+      <div class="credential">
+        @if (revealedFor() === request.uid && credentials(); as access) {
+        <dl>
+          <dt>Database</dt>
+          <dd>
+            {{ access.engine }} · {{ access.host }}:{{ access.port }}/{{
+            access.database }}
+          </dd>
+          <dt>Username</dt>
+          <dd><code>{{ access.username }}</code></dd>
+          <dt>Password</dt>
+          <dd><code>{{ access.password }}</code></dd>
+        </dl>
+        <button class="secondary" (click)="hideCredentials()">
+          Hide credentials
+        </button>
+        <small>Credentials hide automatically after 30 seconds.</small>
+        } @else {
+        <button
+          class="secondary"
+          (click)="reveal(request)"
+          [disabled]="busy() || !canReveal(request)"
+        >
+          Reveal credentials
+        </button>
+        }
+      </div>
       }
       <div class="actions">
         @for (action of request.actions; track action) {
@@ -124,7 +148,7 @@
     </article>
     }
   </section>
-  } }
+  } @if (data()!.auditAvailable) { <grant-audit [load]="loadAudit" /> } }
   <p class="notice" role="status" aria-live="polite">{{ message() }}</p>
 </main>
 <footer>

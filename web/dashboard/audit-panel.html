@@ -1,0 +1,76 @@
+<section class="panel">
+  <h2>Audit history</h2>
+  <form (ngSubmit)="refresh()">
+    <div class="fields">
+      <label
+        >Request name<input
+          name="request"
+          [(ngModel)]="request"
+          placeholder="Filter by request name"
+      /></label>
+      <label
+        >Phase<select name="phase" [(ngModel)]="phase">
+          <option value="">All phases</option>
+          @for (value of ["Requested", "Approved", "Active", "Expired",
+          "Revoked", "Denied", "Failed"]; track value) {
+          <option [value]="value">{{value}}</option>
+          }
+        </select></label
+      >
+      <label
+        >From (local time)<input
+          name="after"
+          type="datetime-local"
+          [(ngModel)]="after"
+      /></label>
+      <label
+        >To (local time)<input
+          name="before"
+          type="datetime-local"
+          [(ngModel)]="before"
+      /></label>
+    </div>
+    <div class="actions">
+      <button type="submit" [disabled]="busy()">Apply filters</button
+      ><button
+        class="secondary"
+        type="button"
+        (click)="export()"
+        [disabled]="busy()"
+      >
+        Export CSV
+      </button>
+    </div>
+  </form>
+  <div
+    class="audit-scroll"
+    tabindex="0"
+    role="region"
+    aria-label="Audit events"
+  >
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Event</th>
+          <th scope="col">Request</th>
+          <th scope="col">Actor</th>
+          <th scope="col">Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (event of events(); track event.id) {
+        <tr>
+          <td>{{event.event}}<small>{{event.phase}}</small></td>
+          <td>{{event.request}}<small>{{event.policy}}</small></td>
+          <td>{{event.actor}}</td>
+          <td>{{event.occurredAt}}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (!events().length && !busy()) {
+  <p class="muted">No matching audit events.</p>
+  }
+  <p role="status">{{message()}}</p>
+</section>
