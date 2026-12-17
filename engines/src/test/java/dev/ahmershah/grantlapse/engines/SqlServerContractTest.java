@@ -48,6 +48,32 @@ class SqlServerContractTest extends GrantContract {
     }
   }
 
+  @Test
+  void restrictedAdministratorManagesGrants() throws Exception {
+    String password = "Aa1!" + UUID.randomUUID();
+    try (var connection = admin.getConnection();
+        var sql = connection.createStatement()) {
+      sql.execute("USE master");
+      sql.execute("CREATE LOGIN gl_limited WITH PASSWORD='" + password + "'");
+      sql.execute(
+          "GRANT ALTER ANY LOGIN, ALTER ANY CONNECTION, VIEW SERVER PERFORMANCE STATE TO gl_limited");
+      sql.execute("USE reports");
+      sql.execute("CREATE USER gl_limited FOR LOGIN gl_limited");
+      sql.execute("GRANT ALTER ANY USER, VIEW DEFINITION TO gl_limited");
+      sql.execute("GRANT ALTER ON ROLE::report_reader TO gl_limited");
+    }
+    var limited = new SQLServerDataSource();
+    limited.setURL(server.getJdbcUrl());
+    limited.setDatabaseName("reports");
+    limited.setUser("gl_limited");
+    limited.setPassword(password);
+    verifyLifecycle(new SqlServerGrants(limited), admin, "report_reader");
+    try (var connection = limited.getConnection();
+        var sql = connection.createStatement()) {
+      assertThrows(SQLException.class, () -> sql.execute("DELETE FROM report"));
+    }
+  }
+
   @AfterAll
   static void stop() {
     if (server != null) server.stop();

@@ -89,6 +89,30 @@ class PostgresGrantsTest extends GrantContract {
     }
   }
 
+  @Test
+  void restrictedAdministratorManagesOnlyItsGrants() throws Exception {
+    String password = "Aa1!" + UUID.randomUUID();
+    try (var connection = admin.getConnection();
+        var sql = connection.createStatement()) {
+      sql.execute("CREATE ROLE gl_limited LOGIN CREATEROLE PASSWORD '" + password + "'");
+      sql.execute("GRANT pg_signal_backend TO gl_limited");
+      sql.execute(
+          """
+          GRANT "Quarterly ""Readers"" O'Brien" TO gl_limited WITH ADMIN TRUE, INHERIT FALSE, SET FALSE
+          """);
+    }
+    var limited = new PGSimpleDataSource();
+    limited.setURL(database.getJdbcUrl());
+    limited.setUser("gl_limited");
+    limited.setPassword(password);
+    verifyLifecycle(new PostgresGrants(limited), admin, policyRole);
+    try (var connection = limited.getConnection();
+        var sql = connection.createStatement()) {
+      assertThrows(SQLException.class, () -> sql.execute("CREATE DATABASE prohibited"));
+      assertThrows(SQLException.class, () -> sql.execute("SELECT id FROM report"));
+    }
+  }
+
   @AfterAll
   static void stop() {
     database.stop();
