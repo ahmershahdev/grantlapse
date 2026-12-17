@@ -42,7 +42,7 @@ Use Kubernetes 1.34 or later and Helm to install the public v0.1.0 preview.
 ```bash
 helm upgrade --install grantlapse \
   https://github.com/ahmershahdev/grantlapse/releases/download/v0.1.0/grantlapse-0.1.0.tgz \
-  --namespace grantlapse --create-namespace --wait
+  --namespace grantlapse --create-namespace --wait --timeout 15m
 ```
 
 Configure your database endpoint, predefined role, admin Secret and OIDC issuer before issuing real grants.
