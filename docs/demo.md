@@ -5,7 +5,7 @@ Run in a disposable kind cluster with Docker, kubectl, Helm, Python 3, OpenSSL a
 ```sh
 kind create cluster --name grantlapse-demo
 export GRANTLAPSE_SQLSERVER_EULA=Y
-python3 scripts/test-demo.py kind-grantlapse-demo grantlapse-demo-control-plane
+python3 scripts/test-demo.py
 kind delete cluster --name grantlapse-demo
 ```
 

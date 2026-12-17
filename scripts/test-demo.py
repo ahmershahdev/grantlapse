@@ -1,5 +1,4 @@
 """Exercise all three database engines and five separate clients in a disposable kind cluster."""
-import argparse
 import json
 import os
 import subprocess
@@ -15,7 +14,9 @@ AUDIENCE = "grantlapse.ahmershah.dev"
 USERS = ("alice", "bob", "carol", "dana", "erin")
 
 
-def run_demo(context, node, folder):
+def run_demo(folder):
+    context = "kind-grantlapse-demo"
+    node = "grantlapse-demo-control-plane"
     prefix = "grantlapse-demo-" + uuid.uuid4().hex[:8]
     namespace = prefix
     admin_ns = prefix + "-admin"
@@ -190,11 +191,7 @@ def run_demo(context, node, folder):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("context")
-    parser.add_argument("node")
-    args = parser.parse_args()
-    if not args.context.startswith("kind-") or os.environ.get("GRANTLAPSE_SQLSERVER_EULA") != "Y":
-        raise SystemExit("Use a disposable kind context and accept the SQL Server Developer license")
+    if os.environ.get("GRANTLAPSE_SQLSERVER_EULA") != "Y":
+        raise SystemExit("Accept the SQL Server Developer license before running the demo")
     with tempfile.TemporaryDirectory() as folder:
-        run_demo(args.context, args.node, Path(folder))
+        run_demo(Path(folder))
