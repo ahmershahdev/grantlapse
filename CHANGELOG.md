@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Hide credential retrieval for requests pending deletion, matching the credential API's protection.
+- Expand approval, credential, dashboard, audit and database failure-path coverage and publish reproducible coverage reports.
+
 ## 1.0.0
 
 - Add the OLM operator bundle, scorecard and signed OCI bundle workflow.
