@@ -48,7 +48,7 @@ The PostgreSQL endpoint must present a certificate trusted by the operator JVM a
 
 The admission endpoint binds `spec.requester` to the authenticated Kubernetes username on creation and checks it on
 updates. Expose the operator's HTTPS listener through a Service on port 443 with a certificate for that Service.
-Run `python scripts/render-admission.py NAMESPACE SERVICE ca.crt | kubectl apply -f -` to register the fail-closed
+Run `python scripts/render-admission.py NAMESPACE SERVICE < ca.crt | kubectl apply -f -` to register the fail-closed
 webhook for requests in that namespace.
 
 To exercise the lifecycle, use a disposable kind cluster and run `python scripts/test-lifecycle.py kind-NAME --restart`

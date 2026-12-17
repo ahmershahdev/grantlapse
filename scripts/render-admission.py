@@ -3,7 +3,7 @@ import base64
 import json
 import re
 import ssl
-from pathlib import Path
+import sys
 
 
 def webhook(namespace, service, certificate):
@@ -50,6 +50,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("namespace")
     parser.add_argument("service")
-    parser.add_argument("ca_certificate", type=Path)
     args = parser.parse_args()
-    print(json.dumps(webhook(args.namespace, args.service, args.ca_certificate.read_text()), indent=2))
+    print(json.dumps(webhook(args.namespace, args.service, sys.stdin.read()), indent=2))
