@@ -4,12 +4,27 @@
   "type": "module",
   "scripts": {
     "start": "node site.js",
+    "build:dashboard": "ng build dashboard",
     "lint": "prettier --check .",
     "test": "node --test",
     "test:browser": "node --test e2e/layout.spec.js"
   },
   "devDependencies": {
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.3",
     "playwright-core": "1.66.0",
-    "prettier": "3.10.3"
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.3",
+    "@angular/compiler": "22.3.3",
+    "@angular/core": "22.3.3",
+    "@angular/forms": "22.3.3",
+    "@angular/platform-browser": "22.3.3",
+    "oidc-client-ts": "3.5.0",
+    "rxjs": "7.8.2",
+    "tslib": "2.8.1"
   }
 }
