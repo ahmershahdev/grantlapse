@@ -114,7 +114,7 @@ jobs:
               docker save --platform "linux/$arch" "grantlapse-$component:offline" | gzip > "release/grantlapse-$component-$arch.tar.gz"
             done
           done
-          (cd release && sha256sum *.tgz *.tar.gz > SHA256SUMS)
+          (cd release && sha256sum -- *.tgz *.tar.gz > SHA256SUMS)
           cosign sign-blob --yes --bundle release/SHA256SUMS.bundle release/SHA256SUMS
           cosign verify-blob --bundle release/SHA256SUMS.bundle \
             --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/publish.yml@refs/heads/main" \
