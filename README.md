@@ -55,6 +55,16 @@ events into it every ten seconds. The dashboard supports phase, request name and
 export. Requesters and decision actors see their records, while configured administrators can review
 the namespace. Audit records contain identity and lifecycle data without database credentials.
 
+With the audit database enabled, configure `GRANTLAPSE_NOTIFICATIONS_WEBHOOK_URL` and
+`GRANTLAPSE_NOTIFICATIONS_WEBHOOK_SECRET` (at least 32 characters) for signed HTTPS notifications, or
+`GRANTLAPSE_NOTIFICATIONS_EMAIL` for email. Set the standard Quarkus SMTP host, port, sender, username and
+password through runtime configuration. SMTP uses required STARTTLS by default. New requests, expirations
+and revocations are queued transactionally, retried up to eight times and identified by an event UUID.
+Webhook consumers can verify the HMAC and deduplicate retries using the event ID. Emails contain no credentials.
+
+Prometheus metrics are available on the operator's private management port 9000 at `/q/metrics`.
+Use [the alert rules](docs/alerts.yml) to monitor failed removals, late cleanup and overdue grants.
+
 ## MySQL access
 
 Register a `DatabaseServer` with engine `MySQL`, a TLS-verified MySQL 8.4 endpoint, and an admin Secret

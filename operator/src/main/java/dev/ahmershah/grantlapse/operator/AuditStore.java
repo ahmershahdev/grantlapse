@@ -14,12 +14,16 @@ public class AuditStore {
   private static final Logger LOG = Logger.getLogger(AuditStore.class);
   private final KubernetesClient client;
   private final InjectableInstance<AgroalDataSource> source;
+  private final NotificationSettings notifications;
   private AuditRepository repository;
 
   public AuditStore(
-      KubernetesClient client, @DataSource("audit") InjectableInstance<AgroalDataSource> source) {
+      KubernetesClient client,
+      @DataSource("audit") InjectableInstance<AgroalDataSource> source,
+      NotificationSettings notifications) {
     this.client = client;
     this.source = source;
+    this.notifications = notifications;
   }
 
   boolean enabled() {
@@ -34,7 +38,7 @@ public class AuditStore {
   void record(AccessRequest request) throws SQLException {
     if (!enabled()) return;
     try {
-      repository().record(request);
+      repository().record(request, notifications.channels());
     } catch (RuntimeException failed) {
       throw new IllegalStateException("Audit database unavailable");
     }
