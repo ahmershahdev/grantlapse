@@ -28,7 +28,7 @@ public class RequestSubmission {
   }
 
   public record Submission(
-      UUID id, String policy, int durationMinutes, String reason, boolean emergency) {}
+      UUID id, String policy, int durationMinutes, String reason, Boolean emergency) {}
 
   public record Receipt(String name, String uid) {}
 
@@ -89,7 +89,11 @@ public class RequestSubmission {
     if (input.durationMinutes() > policy.getSpec().maxDurationMinutes())
       throw new BadRequestException("Duration exceeds the policy limit");
     return new AccessRequest.Spec(
-        input.policy(), input.durationMinutes(), input.reason().strip(), null, input.emergency());
+        input.policy(),
+        input.durationMinutes(),
+        input.reason().strip(),
+        null,
+        Boolean.TRUE.equals(input.emergency()));
   }
 
   private Config userConfig(String token) {

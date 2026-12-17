@@ -168,7 +168,7 @@ def exercise_decisions(kube, namespace, certificate):
         identifier = str(uuid.uuid4())
         submission = {"id": identifier, "policy": "reports", "durationMinutes": 1, "reason": "Dashboard test"}
 
-        def submit(token, body):
+        def submit(token, body, expected):
             conn = http.client.HTTPSConnection("127.0.0.1", port, context=trust, timeout=10)
             try:
                 conn.request(
@@ -179,15 +179,15 @@ def exercise_decisions(kube, namespace, certificate):
                 )
                 response = conn.getresponse()
                 assert response.getheader("Cache-Control") == "no-store"
-                return response.status
+                assert response.status == expected, (response.status, response.read().decode())
             finally:
                 conn.close()
 
-        assert submit(tokens["outsider"], submission) == 403
-        assert submit(tokens["analyst"], {**submission, "durationMinutes": 6}) == 400
-        assert submit(tokens["analyst"], submission) == 201
-        assert submit(tokens["analyst"], submission) == 200
-        assert submit(tokens["analyst"], {**submission, "reason": "Changed"}) == 409
+        submit(tokens["outsider"], submission, 403)
+        submit(tokens["analyst"], {**submission, "durationMinutes": 6}, 400)
+        submit(tokens["analyst"], submission, 201)
+        submit(tokens["analyst"], submission, 200)
+        submit(tokens["analyst"], {**submission, "reason": "Changed"}, 409)
         submitted = json.loads(run(*kube, "get", "accessrequest", "request-" + identifier, "-o", "json"))
         assert submitted["spec"]["requester"] == accounts["analyst"]
         assert post(None, "confirm", initial, {"Cookie": "session=fixture"}) == 401
