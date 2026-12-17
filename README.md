@@ -8,7 +8,7 @@
   <a href="https://grantlapse.ahmershah.dev">Website</a> ·
   <a href="https://github.com/ahmershahdev/grantlapse/wiki">Documentation</a> ·
   <a href="https://artifacthub.io/packages/helm/grantlapse/grantlapse">Artifact Hub</a> ·
-  <a href="https://github.com/ahmershahdev/grantlapse/releases/tag/v0.1.0">Latest preview</a>
+  <a href="https://github.com/ahmershahdev/grantlapse/releases/tag/v1.0.0">Stable release</a>
 </p>
 <!-- markdownlint-enable MD033 -->
 
@@ -39,11 +39,11 @@ The authenticated workspace screenshots use synthetic test identities and record
 
 ## Quick start
 
-Use Kubernetes 1.34 or later and Helm to install the signed OCI chart (0.1.1, application v0.1.0).
+Use Kubernetes 1.34 or later and Helm to install the signed OCI chart (1.0.0).
 
 ```bash
 helm upgrade --install grantlapse oci://ghcr.io/ahmershahdev/charts/grantlapse \
-  --version 0.1.1 \
+  --version 1.0.0 \
   --namespace grantlapse --create-namespace --wait --timeout 15m
 ```
 
@@ -124,9 +124,9 @@ SQL Server tests require the Microsoft container license opt-in.
 
 Run `./mvnw verify` and, in `web/`, `npm ci`, `npm run lint`, `npm test` and `npm run build:dashboard`.
 Regenerate the machine-readable guides with `npm run docs:llms` in `web/` when documentation changes.
-The public preview has verified-publisher listings for [Helm][artifacthub] and [OLM][olm-artifacthub] on Artifact Hub.
-The signed OLM bundle and [three-engine demo](docs/demo.md) have passed their integration checks. The stable
-release is tracked in the roadmap.
+The [v1.0.0 release][release] includes signed multi-architecture images, signed archives, a signed Helm chart and
+a signed OLM bundle. Both [Helm][artifacthub] and [OLM][olm-artifacthub] are listed with verified publisher status.
+The [three-engine demo](docs/demo.md) exercises five independent Docker clients and 100 concurrent dashboard reads.
 
 Maintained by [Ahmer Shah](https://ahmershah.dev) · [support@ahmershah.dev](mailto:support@ahmershah.dev)
 
@@ -134,8 +134,8 @@ Maintained by [Ahmer Shah](https://ahmershah.dev) · [support@ahmershah.dev](mai
 
 [ci]: https://github.com/ahmershahdev/grantlapse/actions/workflows/ci.yml
 [ci-badge]: https://github.com/ahmershahdev/grantlapse/actions/workflows/ci.yml/badge.svg?branch=main
-[release]: https://github.com/ahmershahdev/grantlapse/releases/tag/v0.1.0
-[release-badge]: https://img.shields.io/badge/preview-v0.1.0-2b7256
+[release]: https://github.com/ahmershahdev/grantlapse/releases/tag/v1.0.0
+[release-badge]: https://img.shields.io/badge/release-v1.0.0-2b7256
 [license-badge]: https://img.shields.io/badge/license-Apache--2.0-2b7256
 [artifacthub]: https://artifacthub.io/packages/helm/grantlapse/grantlapse
 [olm-artifacthub]: https://artifacthub.io/packages/olm/grantlapse-olm/grantlapse

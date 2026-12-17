@@ -58,7 +58,7 @@ export function llmsIndex(origin) {
 
 Base URL: ${origin}/
 
-GrantLapse v0.1.0 is a public preview. Managing real access requires a configured Kubernetes operator, database endpoints and an identity provider.
+GrantLapse v1.0.0 is the stable release. Managing real access requires a configured Kubernetes operator, database endpoints and an identity provider.
 
 ## Documentation
 
@@ -70,6 +70,7 @@ GrantLapse v0.1.0 is a public preview. Managing real access requires a configure
 - [Architecture](${wiki}/Architecture-and-data-model.md): Resource model, grant state machine and audit database ERD.
 - [Audit and notifications](${wiki}/Audit-and-notifications.md): Ledger, filters, delivery settings and metrics.
 - [Security model](${source}/docs/threat-model.md): Trust boundaries and executable abuse checks.
+- [Three-engine demo](${source}/docs/demo.md): Five independent clients exercise the combined deployment.
 - [Database administrator permissions](${source}/docs/database-permissions.md): Tested dedicated-account privileges for each engine.
 
 ## Optional
@@ -77,8 +78,8 @@ GrantLapse v0.1.0 is a public preview. Managing real access requires a configure
 - [Artifact Hub Helm chart](https://artifacthub.io/packages/helm/grantlapse/grantlapse): Signed OCI package and verified publisher.
 - [Artifact Hub OLM operator](https://artifacthub.io/packages/olm/grantlapse-olm/grantlapse): Verified publisher and bundle metadata.
 - [OLM bundle](${source}/olm/README.md): Own-namespace operator installation.
-- [Preview release](${repository}/releases/tag/v0.1.0): Signed images, Helm chart, archives and checksums.
-- [Roadmap](${source}/docs/roadmap.md): Implemented milestones and future v1.0 work.
+- [Stable release](${repository}/releases/tag/v1.0.0): Signed images, Helm chart, archives and checksums.
+- [Roadmap](${source}/docs/roadmap.md): Implemented milestones and release status.
 - [Contributing](${source}/CONTRIBUTING.md): Build, testing and contribution workflow.
 `;
 }
@@ -90,7 +91,7 @@ export function plainGuide(origin) {
 
 ## Project status
 
-GrantLapse v0.1.0 is a public preview. The public website hosts the guide and dashboard shell. A configured Kubernetes installation and OIDC identity provider are needed for real grants.
+GrantLapse v1.0.0 is the stable release. The public website hosts the guide and dashboard shell. A configured Kubernetes installation and OIDC identity provider are needed for real grants.
 The release includes a Helm chart, signed Linux AMD64 and ARM64 images, SPDX SBOMs, SLSA provenance and signed downloadable archives.
 
 ## Installation
@@ -99,7 +100,7 @@ Kubernetes 1.34 or later and Helm are required. Install the signed OCI chart:
 
 \`\`\`bash
 helm upgrade --install grantlapse oci://ghcr.io/ahmershahdev/charts/grantlapse \\
-  --version 0.1.1 \\
+  --version 1.0.0 \\
   --namespace grantlapse --create-namespace
 \`\`\`
 

@@ -4,7 +4,7 @@
 
 ## Project status
 
-GrantLapse v0.1.0 is a public preview. The public website hosts the guide and dashboard shell. A configured Kubernetes installation and OIDC identity provider are needed for real grants.
+GrantLapse v1.0.0 is the stable release. The public website hosts the guide and dashboard shell. A configured Kubernetes installation and OIDC identity provider are needed for real grants.
 The release includes a Helm chart, signed Linux AMD64 and ARM64 images, SPDX SBOMs, SLSA provenance and signed downloadable archives.
 
 ## Installation
@@ -13,7 +13,7 @@ Kubernetes 1.34 or later and Helm are required. Install the signed OCI chart:
 
 ```bash
 helm upgrade --install grantlapse oci://ghcr.io/ahmershahdev/charts/grantlapse \
-  --version 0.1.1 \
+  --version 1.0.0 \
   --namespace grantlapse --create-namespace
 ```
 
