@@ -44,7 +44,7 @@ self.addEventListener("fetch", (event) => {
   }
   if (
     request.mode !== "navigate" ||
-    ["/api/", "/v1/", "/admission/", "/assets/"].some((prefix) =>
+    ["/api/", "/v1/", "/admission/", "/assets/", "/dashboard/"].some((prefix) =>
       url.pathname.startsWith(prefix),
     )
   )

@@ -36,6 +36,55 @@ test("HTML uses a fresh nonce and canonical metadata for each route", async (t) 
   assert.equal(nonces.size, 3);
 });
 
+test("dashboard proxy rejects cross-origin and unauthenticated access and forwards only the bearer", async (t) => {
+  const calls = [];
+  const get = await fixture(t, {
+    dashboard: {
+      authority: "https://id.example.test",
+      clientId: "grantlapse",
+      operatorOrigin: "https://operator.example.test",
+      fetcher: async (url, init) => {
+        calls.push({
+          url: url.href,
+          method: init.method,
+          headers: init.headers,
+        });
+        return new Response(JSON.stringify({ username: "fixture" }), {
+          status: 200,
+        });
+      },
+    },
+  });
+  assert.equal((await get("/v1/dashboard")).status, 401);
+  assert.equal(
+    (
+      await get("/v1/dashboard", {
+        headers: {
+          Authorization: "Bearer fixture",
+          Origin: "https://foreign.example.test",
+        },
+      })
+    ).status,
+    403,
+  );
+  const response = await get("/v1/dashboard", {
+    headers: { Authorization: "Bearer fixture", Cookie: "session=fixture" },
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(calls, [
+    {
+      url: "https://operator.example.test/v1/dashboard",
+      method: "GET",
+      headers: { Authorization: "Bearer fixture" },
+    },
+  ]);
+  assert.equal(
+    (await get("/admission/accessrequests", { method: "POST" })).status,
+    405,
+  );
+});
+
 test("pages and crawler documents default to the GrantLapse domain", async (t) => {
   const get = await fixture(t, { origin: undefined });
   const origin = "https://grantlapse.ahmershah.dev";

@@ -7,7 +7,7 @@
     "build:dashboard": "ng build dashboard",
     "lint": "prettier --check .",
     "test": "node --test",
-    "test:browser": "node --test e2e/layout.spec.js"
+    "test:browser": "node --test e2e/*.spec.js"
   },
   "devDependencies": {
     "@angular/build": "22.3.2",

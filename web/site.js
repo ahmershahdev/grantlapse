@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { page } from "./pages.js";
 import { plainGuide, repository, summary } from "./guide.js";
 import { publicOrigin } from "./site-config.js";
+import { dashboardHandler } from "./dashboard-server.js";
 
 function asset(file, type) {
   const bytes = readFileSync(new URL(file, import.meta.url));
@@ -52,6 +53,7 @@ export function createSite({
   limit = 180,
   totalLimit = 1200,
   now = () => performance.timeOrigin + performance.now(),
+  dashboard = {},
 } = {}) {
   if (
     !Number.isSafeInteger(limit) ||
@@ -62,6 +64,7 @@ export function createSite({
     throw new RangeError("Invalid public request limits");
   }
   origin = publicOrigin(origin);
+  const dashboardRoute = dashboardHandler({ origin, ...dashboard });
   const serviceWorker = worker(origin);
   const counts = new Map();
   const minute = 60_000;
@@ -73,7 +76,7 @@ export function createSite({
         "/robots.txt",
         [
           "text/plain",
-          `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`,
+          `User-agent: *\nAllow: /\nDisallow: /dashboard/\nDisallow: /v1/\nSitemap: ${origin}/sitemap.xml\n`,
         ],
       ],
       [
@@ -127,7 +130,7 @@ export function createSite({
         return send(
           code,
           "text/html; charset=utf-8",
-          page(route, origin, nonce, paths),
+          page(route, origin, nonce, paths, dashboardRoute.available),
         );
       }
       function cached(entry, directive) {
@@ -167,11 +170,12 @@ export function createSite({
       }
       counts.set(ip, count + 1);
       total++;
+      const path = req.url.split("?", 1)[0];
+      if (dashboardRoute(req, res, path, send, cached)) return;
       if (!["GET", "HEAD"].includes(req.method)) {
         res.setHeader("Allow", "GET, HEAD");
         return send(405, "text/plain", "Method not allowed");
       }
-      const path = req.url.split("?", 1)[0];
       if (path === "/health") {
         res.writeHead(204);
         return res.end();
@@ -207,5 +211,10 @@ if (
     origin: process.env.PUBLIC_ORIGIN,
     limit: Number(process.env.PUBLIC_RATE_LIMIT_PEER ?? 180),
     totalLimit: Number(process.env.PUBLIC_RATE_LIMIT_TOTAL ?? 1200),
+    dashboard: {
+      authority: process.env.OIDC_AUTHORITY,
+      clientId: process.env.OIDC_CLIENT_ID,
+      operatorOrigin: process.env.OPERATOR_ORIGIN,
+    },
   }).listen(Number(process.env.PORT ?? 4173), process.env.HOST ?? "127.0.0.1");
 }
