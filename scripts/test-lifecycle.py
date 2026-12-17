@@ -19,9 +19,10 @@ from lifecycle_fixture import (
     stop,
     wait_for,
 )
+from revocation_fixture import revoke, serve_revocation
 
 
-def scenario(context, folder, restart):
+def scenario(context, folder, restart, early_revoke):
     if not re.fullmatch(r"kind-[a-z0-9][a-z0-9-]{0,58}", context):
         raise ValueError("Pass the context of a disposable kind cluster")
     name = "grantlapse-test-" + uuid.uuid4().hex[:10]
@@ -39,6 +40,9 @@ def scenario(context, folder, restart):
         "QUARKUS_HTTP_HOST": "127.0.0.1",
     }
     trust, password, database_files = database_credentials(folder)
+
+    if early_revoke:
+        serve_revocation(runtime, database_files, name)
 
     def resource(kind, resource_name, spec):
         run(
@@ -106,7 +110,7 @@ def scenario(context, folder, restart):
         resource(
             "AccessRequest",
             "review",
-            {"policyRef": "reader", "durationMinutes": 1, "reason": "Fixture review"},
+            {"policyRef": "reader", "durationMinutes": 5 if early_revoke else 1, "reason": "Fixture review"},
         )
         with log_path.open("w", encoding="utf-8") as log:
             operator = start_operator(trust, runtime, log)
@@ -164,7 +168,15 @@ def scenario(context, folder, restart):
                 assert session.poll() is None
                 assert psql("SELECT count(*) FROM pg_roles WHERE rolname LIKE 'gl\\_%'") == "1"
                 operator = start_operator(trust, runtime, log)
-            wait_for(lambda: status().get("phase") == "Expired", 100)
+            if early_revoke:
+                revoke(kube, log_path, database_files / "tls.crt")
+                wait_for(
+                    lambda: status().get("phase") == "Revoked" and not status().get("credentialSecretRef")
+                )
+                assert status()["revokedBy"] == f"system:serviceaccount:{name}:revoker"
+                assert datetime.now(UTC) < datetime.fromisoformat(receipt["expiresAt"])
+            else:
+                wait_for(lambda: status().get("phase") == "Expired", 100)
             assert session.wait(10) != 0
             assert psql("SELECT count(*) FROM pg_roles WHERE rolname LIKE 'gl\\_%'") == "0"
             assert (
@@ -201,8 +213,10 @@ def scenario(context, folder, restart):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("context")
-    parser.add_argument("--restart", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--restart", action="store_true")
+    mode.add_argument("--revoke", action="store_true")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
-        scenario(args.context, Path(directory), args.restart)
+        scenario(args.context, Path(directory), args.restart, args.revoke)
     print("Verified PostgreSQL access, session termination and credential removal.")
