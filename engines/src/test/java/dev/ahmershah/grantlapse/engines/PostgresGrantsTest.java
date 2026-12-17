@@ -18,7 +18,7 @@ class PostgresGrantsTest {
   static final PostgreSQLContainer database = new PostgreSQLContainer("postgres:17-alpine");
   static final PGSimpleDataSource admin = new PGSimpleDataSource();
   static final PostgresGrants grants = new PostgresGrants(admin);
-  static final String policyRole = "Quarterly Readers";
+  static final String policyRole = "Quarterly \"Readers\" O'Brien";
 
   @Test
   void removalEndsLiveSessionsAndIsSafeToRepeat() throws Exception {
@@ -70,7 +70,10 @@ class PostgresGrantsTest {
     admin.setPassword(database.getPassword());
     try (var conn = admin.getConnection();
         var sql = conn.createStatement()) {
-      sql.execute("CREATE ROLE \"Quarterly Readers\" NOLOGIN");
+      sql.execute(
+          """
+          CREATE ROLE "Quarterly ""Readers"" O'Brien" NOLOGIN
+          """);
     }
   }
 

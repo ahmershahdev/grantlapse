@@ -24,7 +24,8 @@ the canonical HTTPS origin. The sitemap and crawler documents default to `https:
 
 The Java 21 modules and web tooling build in CI. Run `./mvnw verify` from the repository root.
 In `web/`, run `npm ci`, `npm run lint` and `npm test`.
-Track the implementation in [docs/roadmap.md](docs/roadmap.md).
+PostgreSQL grants, authenticated policy review, emergency notices and early revocation are implemented.
+Read the [security model](docs/threat-model.md) and track further engines and packaging in the [roadmap](docs/roadmap.md).
 
 Install the namespaced `DatabaseServer`, `AccessPolicy` and `AccessRequest` schemas with
 `kubectl apply -f operator/src/main/resources/crd`. The API validates request durations, policy fields and immutable

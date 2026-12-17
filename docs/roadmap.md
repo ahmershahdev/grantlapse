@@ -27,7 +27,7 @@ Target: 2027-06-20. The rules hold even against a careful insider.
 - [x] Approval limited to the approvers in the policy, with self-approval rejected
 - [x] Early revoke by the requester, an approver or an administrator
 - [x] Emergency access with a required reason and a louder notification
-- [ ] Threat model with a test for each listed abuse
+- [x] Threat model with a test for each listed abuse
 
 ## M3 MySQL and SQL Server
 
