@@ -3,7 +3,9 @@ package dev.ahmershah.grantlapse.engines;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.UUID;
+import java.util.function.Supplier;
 import javax.sql.DataSource;
 import org.postgresql.PGConnection;
 import org.postgresql.util.PasswordUtil;
@@ -21,12 +23,22 @@ public final class PostgresGrants {
 
   public void provision(UUID requestId, String policyRole, char[] password, Instant expiresAt)
       throws SQLException {
+    provision(requestId, policyRole, password::clone, expiresAt);
+  }
+
+  public void provision(
+      UUID requestId, String policyRole, Supplier<char[]> credential, Instant expiresAt)
+      throws SQLException {
     try (var connection = admin.getConnection()) {
       connection.setAutoCommit(false);
       try {
         lock(connection, requestId);
-        if (!existsAndOwned(connection, requestId)) {
-          create(connection, requestId, policyRole, password, expiresAt);
+        boolean existing = existsAndOwned(connection, requestId);
+        char[] password = credential.get();
+        try {
+          writeLogin(connection, requestId, policyRole, password, expiresAt, existing);
+        } finally {
+          Arrays.fill(password, '\0');
         }
         connection.commit();
       } catch (SQLException | RuntimeException e) {
@@ -36,18 +48,27 @@ public final class PostgresGrants {
     }
   }
 
-  private static void create(
-      Connection connection, UUID id, String policyRole, char[] password, Instant expiresAt)
+  private static void writeLogin(
+      Connection connection,
+      UUID id,
+      String policyRole,
+      char[] password,
+      Instant expiresAt,
+      boolean existing)
       throws SQLException {
     var pg = connection.unwrap(PGConnection.class);
     var login = pg.escapeIdentifier(username(id));
-    var verifier = PasswordUtil.encodeScramSha256(password.clone());
+    var verifier = pg.escapeLiteral(PasswordUtil.encodeScramSha256(password));
     try (var sql = connection.createStatement()) {
+      if (existing) {
+        sql.execute("ALTER ROLE " + login + " PASSWORD '" + verifier + "'");
+        return;
+      }
       sql.execute(
           "CREATE ROLE "
               + login
               + " LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '"
-              + pg.escapeLiteral(verifier)
+              + verifier
               + "' VALID UNTIL '"
               + pg.escapeLiteral(expiresAt.toString())
               + "' IN ROLE "
