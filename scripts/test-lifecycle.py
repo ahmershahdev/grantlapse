@@ -2,6 +2,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import subprocess
 import tempfile
 import time
@@ -21,14 +22,14 @@ from lifecycle_fixture import (
 
 
 def scenario(context, folder, restart):
-    if not context.startswith("kind-"):
+    if not re.fullmatch(r"kind-[a-z0-9][a-z0-9-]{0,58}", context):
         raise ValueError("Pass the context of a disposable kind cluster")
     name = "grantlapse-test-" + uuid.uuid4().hex[:10]
     config = folder / "cluster.yaml"
     config.write_text(
         run("kubectl", "--context", context, "config", "view", "--raw", "--minify", "--flatten")
     )
-    kube = ["kubectl", "--kubeconfig", str(config), "--context", context, "-n", name]
+    kube = ["kubectl", "--kubeconfig", str(config), "-n", name]
     runtime = {
         **os.environ,
         "KUBECONFIG": str(config),
