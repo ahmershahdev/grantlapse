@@ -51,7 +51,8 @@ Configure your database endpoint, predefined role, admin Secret and OIDC issuer 
 The public website includes the guide and dashboard shell. A configured installation provides the authenticated workspace.
 Read the [installation guide][install], [access workflow][workflow] and [Helm chart](charts/grantlapse/README.md).
 See the [changelog](CHANGELOG.md) and chart reference for signature verification and offline installation.
-The [Artifact Hub package][artifacthub] includes installation metadata, screenshots, Cosign signing and verified publisher status.
+The [Artifact Hub package][artifacthub] includes installation metadata, screenshots, Cosign signing and verified
+publisher status.
 
 ## Architecture
 
