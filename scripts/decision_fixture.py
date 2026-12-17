@@ -119,23 +119,28 @@ def exercise_decisions(kube, namespace, certificate):
         port = int(re.search(r"127\.0\.0\.1:(\d+)", line).group(1))
         trust = ssl.create_default_context(cafile=str(certificate))
 
-        def post(token, action, metadata):
+        def post(token, action, metadata, extra_headers=None):
             conn = http.client.HTTPSConnection("127.0.0.1", port, context=trust, timeout=10)
             try:
                 data = json.dumps(
                     {"uid": metadata["uid"], "resourceVersion": metadata["resourceVersion"], "action": action}
                 )
+                headers = {"Content-Type": "application/json", **(extra_headers or {})}
+                if token:
+                    headers["Authorization"] = "Bearer " + token
                 conn.request(
                     "POST",
                     "/v1/requests/decision/decision",
                     data,
-                    {"Content-Type": "application/json", "Authorization": "Bearer " + token},
+                    headers,
                 )
                 return conn.getresponse().status
             finally:
                 conn.close()
 
         initial = stored()["metadata"]
+        assert post(None, "confirm", initial, {"Cookie": "session=fixture"}) == 401
+        assert post(tokens["analyst"], "confirm", initial, {"Sec-Fetch-Site": "cross-site"}) == 403
         wrong = run(*kube, "create", "token", "analyst", "--audience=unrelated-service", "--duration=10m")
         assert post(wrong, "confirm", initial) == 401
         assert post(tokens["manager"], "approve", initial) == 409
@@ -152,6 +157,7 @@ def exercise_decisions(kube, namespace, certificate):
         assert post(tokens["manager"], "deny", initial) == 409
         assert post(tokens["manager"], "deny", confirmed) == 204
         assert stored()["status"]["phase"] == "Denied"
+        assert any(post(None, "deny", confirmed) == 429 for _ in range(40))
     finally:
         stop(forward)
         for kind in ["clusterrolebinding", "clusterrole"]:

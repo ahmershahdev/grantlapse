@@ -100,6 +100,7 @@ def exercise(cluster, folder):
                             {"name": "QUARKUS_HTTP_SSL_CERTIFICATE_FILES", "value": "/tls/tls.crt"},
                             {"name": "QUARKUS_HTTP_SSL_CERTIFICATE_KEY_FILES", "value": "/tls/tls.key"},
                             {"name": "QUARKUS_HTTP_INSECURE_REQUESTS", "value": "disabled"},
+                            {"name": "GRANTLAPSE_AUTH_PEER_LIMIT", "value": "16"},
                             {"name": "QUARKUS_OPERATOR_SDK_NAMESPACES", "value": namespace},
                         ],
                         "readinessProbe": {"tcpSocket": {"port": 8443}},

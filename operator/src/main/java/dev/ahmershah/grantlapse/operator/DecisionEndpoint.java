@@ -12,6 +12,7 @@ import java.time.Instant;
 
 @Path("/v1/requests/{name: [a-z0-9][a-z0-9.-]{0,252}}/decision")
 @Consumes(MediaType.APPLICATION_JSON)
+@DecisionProtection
 public class DecisionEndpoint {
   private final KubernetesClient client;
   private final DecisionIdentity identity;

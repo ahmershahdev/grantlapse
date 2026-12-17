@@ -60,6 +60,9 @@ Send an HTTPS JSON POST to `/v1/requests/NAME/decision` on the operator serving 
 the request's current `metadata.uid`, `metadata.resourceVersion` and an `action` as JSON fields named `uid`,
 `resourceVersion` and `action`. Authenticate with an Authorization bearer token issued for
 `grantlapse.ahmershah.dev`, configurable through `GRANTLAPSE_AUTH_AUDIENCE`.
+The API accepts same-origin browser requests with explicit bearer authentication. Per-minute verification limits
+default to 120 requests per peer and 1,200 per replica. Configure them with `GRANTLAPSE_AUTH_PEER_LIMIT` and
+`GRANTLAPSE_AUTH_TOTAL_LIMIT`. HTTP 429 responses include a retry delay.
 The requester first sends `confirm`. A different policy approver then sends `approve` or `deny` using
 the refreshed resource version. A stale decision returns HTTP 409. Each actor needs their own token.
 
