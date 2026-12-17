@@ -23,7 +23,7 @@ the canonical HTTPS origin. The sitemap and crawler documents default to `https:
 ## Status
 
 The Java 21 modules and web tooling build in CI. Run `./mvnw verify` from the repository root.
-In `web/`, run `npm ci`, `npm run lint` and `npm test`. This milestone uses trusted administrative approvals.
+In `web/`, run `npm ci`, `npm run lint` and `npm test`.
 Track the implementation in [docs/roadmap.md](docs/roadmap.md).
 
 Install the namespaced `DatabaseServer`, `AccessPolicy` and `AccessRequest` schemas with
@@ -50,6 +50,18 @@ The admission endpoint binds `spec.requester` to the authenticated Kubernetes us
 updates. Expose the operator's HTTPS listener through a Service on port 443 with a certificate for that Service.
 Run `python scripts/render-admission.py NAMESPACE SERVICE < ca.crt | kubectl apply -f -` to register the fail-closed
 webhook for requests in that namespace.
+
+For authenticated reviews, install `operator/src/main/resources/rbac/decision-authenticator.yaml` and bind its
+ClusterRole to the operator service account. The permission lets the operator validate bearer tokens with Kubernetes.
+Restrict ordinary users to creating and reading requests. Reserve policy, status, Secret and finalizer writes for
+trusted administrators and controllers.
+
+Send an HTTPS JSON POST to `/v1/requests/NAME/decision` on the operator serving the request's namespace. Include
+the request's current `metadata.uid`, `metadata.resourceVersion` and an `action` as JSON fields named `uid`,
+`resourceVersion` and `action`. Authenticate with an Authorization bearer token issued for
+`grantlapse.ahmershah.dev`, configurable through `GRANTLAPSE_AUTH_AUDIENCE`.
+The requester first sends `confirm`. A different policy approver then sends `approve` or `deny` using
+the refreshed resource version. A stale decision returns HTTP 409. Each actor needs their own token.
 
 To exercise the lifecycle, use a disposable kind cluster and run `python scripts/test-lifecycle.py kind-NAME --restart`
 after building. The test provisions a TLS-enabled PostgreSQL container, opens a session using the request Secret,

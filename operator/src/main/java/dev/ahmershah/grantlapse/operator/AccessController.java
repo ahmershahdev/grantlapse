@@ -62,7 +62,11 @@ public class AccessController implements Reconciler<AccessRequest>, Cleaner<Acce
             .inNamespace(ns)
             .withName(request.getSpec().policyRef())
             .get();
-    if (policy == null || status.approvedBy() == null || status.approvedAt() == null) {
+    if (policy == null
+        || status.approvedBy() == null
+        || status.approvedAt() == null
+        || ((status.serverUid() != null || status.policyVersion() != null)
+            && !policy.getMetadata().getResourceVersion().equals(status.policyVersion()))) {
       return finish(request, Phase.Failed);
     }
     var p = policy.getSpec();
@@ -103,9 +107,6 @@ public class AccessController implements Reconciler<AccessRequest>, Cleaner<Acce
               RequestSecrets.name(UUID.fromString(request.getMetadata().getUid())));
       write(request, binding);
       return soon();
-    }
-    if (!policy.getMetadata().getResourceVersion().equals(status.policyVersion())) {
-      return finish(request, Phase.Failed);
     }
     var db = database(request);
     var issuer = new GrantIssuer(new RequestSecrets(client), db, () -> checkCurrent(request));
