@@ -37,6 +37,8 @@ are terminal.
 The PostgreSQL adapter can create one login per request with a predefined role and native password expiry.
 Its container tests exercise concurrent retries and check that an existing unrelated account is preserved.
 The credential component creates one immutable Secret per request UID and verifies its ownership before reuse.
+The grant issuer checks the requester, approver and duration before issuing access. Its integration test signs in to
+PostgreSQL using the owned Secret, including after the Secret is recreated during a retry.
 
 | Milestone | Target | Result |
 | --- | --- | --- |
