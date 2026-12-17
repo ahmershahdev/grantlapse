@@ -204,6 +204,22 @@ button:disabled {
   grid-column: 1/-1;
   overflow-wrap: anywhere;
 }
+.credential dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+}
+.credential dt {
+  font-weight: 650;
+}
+.credential dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.credential small {
+  display: block;
+  margin-top: 0.5rem;
+}
 .notice {
   border-left: 3px solid #7e982f;
   padding: 0.7rem 1rem;
@@ -211,6 +227,24 @@ button:disabled {
 .muted,
 small {
   color: #52665a;
+}
+.audit-scroll {
+  overflow-x: auto;
+  margin-top: 1.5rem;
+}
+.audit-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.audit-scroll th,
+.audit-scroll td {
+  padding: 0.7rem;
+  border-bottom: 1px solid #dbe4d8;
+  overflow-wrap: anywhere;
+}
+.audit-scroll small {
+  display: block;
 }
 footer {
   border-top: 1px solid #cbd6c8;
