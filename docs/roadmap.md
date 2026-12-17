@@ -43,12 +43,12 @@ Target: 2027-07-04. Three engines, one behaviour.
 
 Target: 2027-07-18. Usable by people who never touch kubectl.
 
-- [ ] Angular app: request, approve, my access and countdown
-- [ ] OIDC sign-in mapped to the same policies
+- [x] Angular app: request, approve, my access and countdown
+- [x] OIDC sign-in mapped to the same policies
 - [ ] Append-only audit log with filters and export
 - [ ] Webhook and email notifications for requests and expiry
 - [ ] Metrics and alerts for failed or late removals
-- [ ] Keyboard, screen reader and contrast checks in the browser tests
+- [x] Keyboard, screen reader and contrast checks in the browser tests
 
 ## M5 Packaging and v1.0.0
 
