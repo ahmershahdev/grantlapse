@@ -26,6 +26,12 @@ The page checks server reachability and restores navigation when the connection 
 Crawler files and the worker script revalidate using content-derived ETags. The public site applies per-address
 and total request limits per minute, configurable with `PUBLIC_RATE_LIMIT_PEER` and `PUBLIC_RATE_LIMIT_TOTAL`.
 
+The public guide also supports Cloudflare Workers hosting. From `web/`, run `npm ci`,
+`npm run build:worker` and `npx wrangler@4.175.0 deploy` using the project maintainer's
+authorized Cloudflare account. The custom domain is `grantlapse.ahmershah.dev`. The Worker
+uses the same server-rendered HTML, security headers and offline fallback, with a per-location
+edge rate limit in addition to the server's per-replica quota.
+
 ## Access dashboard
 
 Use Node 24.15 or newer from the Node 24 LTS line. In `web/`, run `npm ci`, `npm run build:dashboard` and

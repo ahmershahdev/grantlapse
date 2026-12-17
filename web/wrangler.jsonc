@@ -1,0 +1,46 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4.175.0/config-schema.json",
+  "name": "grantlapse",
+  "main": "dist/cloudflare/cloudflare.mjs",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "grantlapse.ahmershah.dev", "custom_domain": true }],
+  "vars": { "PUBLIC_ORIGIN": "https://grantlapse.ahmershah.dev" },
+  "no_bundle": true,
+  "find_additional_modules": true,
+  "base_dir": "dist/cloudflare",
+  "rules": [
+    {
+      "type": "ESModule",
+      "globs": [
+        "cloudflare.mjs",
+        "site.js",
+        "pages.js",
+        "guide.js",
+        "site-config.js",
+        "dashboard-server.js",
+      ],
+      "fallthrough": true,
+    },
+    {
+      "type": "Text",
+      "globs": [
+        "site.css",
+        "logo.svg",
+        "network.js",
+        "worker.js",
+        "dist/dashboard/browser/**/*",
+      ],
+      "fallthrough": false,
+    },
+  ],
+  "ratelimits": [
+    {
+      "name": "PUBLIC_LIMITER",
+      "namespace_id": "270793121",
+      "simple": { "limit": 180, "period": 60 },
+    },
+  ],
+}

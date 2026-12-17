@@ -2,6 +2,7 @@ target/
 node_modules/
 dist/
 .angular/
+.wrangler/
 coverage/
 __pycache__/
 
