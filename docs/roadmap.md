@@ -59,4 +59,6 @@ Target: 2027-08-01. Someone else can install it from Artifact Hub.
 - [x] Signed multi-arch images with an SBOM
 - [ ] Minimum admin permissions documented for each engine
 - [ ] kind demo with all three databases
-- [ ] Artifact Hub listings and the v1.0.0 release
+- [x] Signed Helm listing and verified publisher on Artifact Hub
+- [ ] OLM listing on Artifact Hub
+- [ ] v1.0.0 release
