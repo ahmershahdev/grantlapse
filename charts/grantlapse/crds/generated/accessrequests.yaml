@@ -1,0 +1,66 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: accessrequests.grantlapse.ahmershah.dev
+spec:
+  group: grantlapse.ahmershah.dev
+  scope: Namespaced
+  names:
+    kind: AccessRequest
+    plural: accessrequests
+    singular: accessrequest
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      schema:
+        openAPIV3Schema:
+          type: object
+          required: [spec]
+          properties:
+            spec:
+              type: object
+              required: [policyRef, durationMinutes, reason]
+              x-kubernetes-validations:
+                - rule: self == oldSelf
+                  message: Submit a new resource to change the specification.
+              properties:
+                policyRef: {type: string, minLength: 1, maxLength: 253, pattern: '^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$'}
+                durationMinutes: {type: integer, format: int32, minimum: 1}
+                emergency: {type: boolean}
+                reason: {type: string, minLength: 1, maxLength: 512, pattern: '\S'}
+                requester: {type: string, minLength: 1, maxLength: 253}
+            status:
+              type: object
+              x-kubernetes-validations:
+                - rule: '!has(oldSelf.audit) || (has(self.audit) && oldSelf.audit.all(entry, entry in self.audit))'
+                  message: Audit entries are append-only.
+              properties:
+                phase: {type: string, enum: [Requested, Approved, Active, Expired, Revoked, Denied, Failed]}
+                expiresAt: {type: string, format: date-time}
+                approvedBy: {type: string, minLength: 1, maxLength: 253}
+                verifiedRequester: {type: string, minLength: 1, maxLength: 253}
+                revokedBy: {type: string, minLength: 1, maxLength: 253}
+                revokedAt: {type: string, format: date-time}
+                approvedAt: {type: string, format: date-time}
+                serverRef: {type: string, minLength: 1, maxLength: 253}
+                serverUid: {type: string, minLength: 1, maxLength: 64}
+                role: {type: string, minLength: 1, maxLength: 63}
+                policyVersion: {type: string, minLength: 1}
+                credentialSecretRef: {type: string, minLength: 1, maxLength: 253, pattern: '^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$'}
+                audit:
+                  type: array
+                  maxItems: 128
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys: [id]
+                  items:
+                    type: object
+                    required: [id, event, phase, actor, at]
+                    properties:
+                      id: {type: string, maxLength: 36, pattern: '^[a-f0-9-]{36}$'}
+                      event: {type: string, enum: [Requested, Confirmed, Approved, Active, Expired, Revoked, Denied, Failed, Removed]}
+                      phase: {type: string, enum: [Requested, Approved, Active, Expired, Revoked, Denied, Failed]}
+                      actor: {type: string, minLength: 1, maxLength: 253}
+                      at: {type: string, format: date-time}

@@ -1,0 +1,14 @@
+apiVersion: v2
+name: grantlapse
+description: Time-bound, approved database access with automatic removal
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.34.0-0"
+home: https://grantlapse.ahmershah.dev
+sources:
+  - https://github.com/ahmershahdev/grantlapse
+maintainers:
+  - name: Ahmer Shah
+    email: support@ahmershah.dev
+    url: https://ahmershah.dev

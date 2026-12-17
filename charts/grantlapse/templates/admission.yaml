@@ -1,0 +1,50 @@
+{{- $name := printf "%s-operator" .Release.Name -}}
+{{- $secret := .Values.tls.existingSecret | default (printf "%s-tls" $name) -}}
+{{- $ca := .Values.tls.caBundle -}}
+{{- if not .Values.tls.existingSecret -}}
+{{- $stored := lookup "v1" "Secret" .Release.Namespace $secret -}}
+{{- $data := dict -}}
+{{- if $stored -}}
+{{- $data = $stored.data -}}
+{{- else -}}
+{{- $host := printf "%s.%s.svc" $name .Release.Namespace -}}
+{{- $authority := genCA ($host | printf "%s CA") 3650 -}}
+{{- $certificate := genSignedCert $host (list "127.0.0.1") (list $host (printf "%s.cluster.local" $host)) 365 $authority -}}
+{{- $data = dict "tls.crt" ($certificate.Cert | b64enc) "tls.key" ($certificate.Key | b64enc) "ca.crt" ($authority.Cert | b64enc) -}}
+{{- end -}}
+{{- $ca = index $data "ca.crt" -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $secret }}
+type: kubernetes.io/tls
+data:
+  {{- toYaml $data | nindent 2 }}
+---
+{{- end }}
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: grantlapse-{{ .Release.Namespace }}
+webhooks:
+  - name: accessrequests.grantlapse.ahmershah.dev
+    admissionReviewVersions: [v1]
+    sideEffects: None
+    failurePolicy: Fail
+    timeoutSeconds: 5
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: {{ .Release.Namespace }}
+    clientConfig:
+      service:
+        name: {{ $name }}
+        namespace: {{ .Release.Namespace }}
+        port: 443
+        path: /admission/accessrequests
+      caBundle: {{ required "TLS requires a CA bundle" $ca | quote }}
+    rules:
+      - operations: [CREATE, UPDATE]
+        apiGroups: [grantlapse.ahmershah.dev]
+        apiVersions: [v1alpha1]
+        resources: [accessrequests]
+        scope: Namespaced
