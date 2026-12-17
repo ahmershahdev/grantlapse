@@ -6,13 +6,16 @@ import com.mysql.cj.jdbc.MysqlDataSource;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.UUID;
-import java.util.concurrent.Executors;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.mysql.MySQLContainer;
 
-class MysqlGrantsTest {
+class MysqlGrantsTest extends GrantContract {
+  MysqlGrantsTest() {
+    super(grants, admin, role);
+  }
+
   static final MySQLContainer database = new MySQLContainer("mysql:8.4.13");
   static final MysqlDataSource admin = new MysqlDataSource();
   static final MysqlGrants grants = new MysqlGrants(admin);
@@ -39,41 +42,6 @@ class MysqlGrantsTest {
   @AfterAll
   static void stop() {
     database.stop();
-  }
-
-  @Test
-  void concurrentRetriesGrantOnlyTheRoleAndRemovalEndsTheSession() throws Exception {
-    UUID id = UUID.randomUUID();
-    String password = UUID.randomUUID().toString();
-    Instant expiry = Instant.now().plusSeconds(120);
-    try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
-      var first =
-          pool.submit(
-              () -> {
-                grants.provision(id, role, password::toCharArray, expiry);
-                return null;
-              });
-      var second =
-          pool.submit(
-              () -> {
-                grants.provision(id, role, password::toCharArray, expiry);
-                return null;
-              });
-      first.get();
-      second.get();
-    }
-    try (var connection = admin.getConnection(MysqlGrants.username(id), password);
-        var sql = connection.createStatement()) {
-      try (var rows = sql.executeQuery("SELECT id FROM report")) {
-        assertTrue(rows.next());
-        assertEquals(1, rows.getInt(1));
-      }
-      assertThrows(SQLException.class, () -> sql.execute("DELETE FROM report"));
-      grants.remove(id);
-      assertThrows(SQLException.class, () -> sql.execute("SELECT id FROM report"));
-    }
-    assertThrows(SQLException.class, () -> admin.getConnection(MysqlGrants.username(id), password));
-    grants.remove(id);
   }
 
   @Test
