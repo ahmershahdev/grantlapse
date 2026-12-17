@@ -200,7 +200,9 @@ public class AccessController implements Reconciler<AccessRequest>, Cleaner<Acce
         s.serverUid(),
         s.role(),
         s.policyVersion(),
-        secret);
+        secret,
+        s.revokedBy(),
+        s.revokedAt());
   }
 
   private void write(AccessRequest request, AccessRequest.Status status) {

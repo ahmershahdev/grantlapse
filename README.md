@@ -63,6 +63,10 @@ the request's current `metadata.uid`, `metadata.resourceVersion` and an `action`
 The requester first sends `confirm`. A different policy approver then sends `approve` or `deny` using
 the refreshed resource version. A stale decision returns HTTP 409. Each actor needs their own token.
 
+The requester, a current policy approver, or a member of the configured `GRANTLAPSE_AUTH_ADMIN_GROUP` can submit
+`revoke` before expiry. The operator records the authenticated actor and time, disables the login, terminates its
+sessions and removes the credential. An outstanding `status.credentialSecretRef` indicates cleanup is pending.
+
 To exercise the lifecycle, use a disposable kind cluster and run `python scripts/test-lifecycle.py kind-NAME --restart`
 after building. The test provisions a TLS-enabled PostgreSQL container, opens a session using the request Secret,
 stops the operator through expiry, and verifies that restart disconnects the session and removes the role and Secret.

@@ -35,13 +35,22 @@ class DecisionEndpointTest {
           409,
           assertThrows(
                   ClientErrorException.class,
-                  () -> endpoint.recordDecision(action, "manager", decision(initial, action)))
+                  () ->
+                      endpoint.recordDecision(
+                          action,
+                          new DecisionIdentity.Actor("manager", false),
+                          decision(initial, action)))
               .getResponse()
               .getStatus());
       assertThrows(
           ForbiddenException.class,
-          () -> endpoint.recordDecision(action, "other", decision(initial, "confirm")));
-      endpoint.recordDecision(action, "analyst", decision(initial, "confirm"));
+          () ->
+              endpoint.recordDecision(
+                  action,
+                  new DecisionIdentity.Actor("other", false),
+                  decision(initial, "confirm")));
+      endpoint.recordDecision(
+          action, new DecisionIdentity.Actor("analyst", false), decision(initial, "confirm"));
       var confirmed = entry.get();
       assertNull(confirmed.getStatus().approvedBy());
       assertEquals(
@@ -49,18 +58,29 @@ class DecisionEndpointTest {
           confirmed.getStatus().policyVersion());
       assertThrows(
           ForbiddenException.class,
-          () -> endpoint.recordDecision(action, "analyst", decision(confirmed, action)));
+          () ->
+              endpoint.recordDecision(
+                  action,
+                  new DecisionIdentity.Actor("analyst", false),
+                  decision(confirmed, action)));
       assertThrows(
           ForbiddenException.class,
-          () -> endpoint.recordDecision(action, "other", decision(confirmed, action)));
+          () ->
+              endpoint.recordDecision(
+                  action, new DecisionIdentity.Actor("other", false), decision(confirmed, action)));
       assertEquals(
           409,
           assertThrows(
                   ClientErrorException.class,
-                  () -> endpoint.recordDecision(action, "manager", decision(initial, action)))
+                  () ->
+                      endpoint.recordDecision(
+                          action,
+                          new DecisionIdentity.Actor("manager", false),
+                          decision(initial, action)))
               .getResponse()
               .getStatus());
-      endpoint.recordDecision(action, "manager", decision(confirmed, action));
+      endpoint.recordDecision(
+          action, new DecisionIdentity.Actor("manager", false), decision(confirmed, action));
       var outcome = entry.get();
       assertEquals(action.equals("approve") ? "Approved" : "Denied", outcome.getStatus().phase());
       assertEquals("manager", outcome.getStatus().approvedBy());
@@ -77,7 +97,11 @@ class DecisionEndpointTest {
           409,
           assertThrows(
                   ClientErrorException.class,
-                  () -> endpoint.recordDecision(action, "manager", decision(outcome, action)))
+                  () ->
+                      endpoint.recordDecision(
+                          action,
+                          new DecisionIdentity.Actor("manager", false),
+                          decision(outcome, action)))
               .getResponse()
               .getStatus());
     }

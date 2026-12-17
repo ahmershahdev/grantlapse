@@ -36,7 +36,7 @@ public class DecisionEndpoint {
     if (decision == null
         || decision.uid() == null
         || decision.resourceVersion() == null
-        || !java.util.Set.of("confirm", "approve", "deny")
+        || !java.util.Set.of("confirm", "approve", "deny", "revoke")
             .contains(decision.action() == null ? "" : decision.action())) {
       throw new BadRequestException("Expected the request UID, resourceVersion and a decision");
     }
@@ -51,7 +51,8 @@ public class DecisionEndpoint {
     return Response.noContent().header("Cache-Control", "no-store").build();
   }
 
-  void recordDecision(String name, String actor, Decision decision) {
+  void recordDecision(String name, DecisionIdentity.Actor principal, Decision decision) {
+    var actor = principal.username();
     var ns = client.getNamespace();
     var request = client.resources(AccessRequest.class).inNamespace(ns).withName(name).get();
     if (request == null) {
@@ -61,6 +62,28 @@ public class DecisionEndpoint {
     var spec = request.getSpec();
     var policy =
         client.resources(AccessPolicy.class).inNamespace(ns).withName(spec.policyRef()).get();
+    var status = request.getStatus();
+    if (metadata.getDeletionTimestamp() != null
+        || !decision.uid().equals(metadata.getUid())
+        || !decision.resourceVersion().equals(metadata.getResourceVersion())
+        || status == null) {
+      throw new ClientErrorException("Reload the request", 409);
+    }
+    if ("revoke".equals(decision.action())) {
+      var requester =
+          status.verifiedRequester() != null ? status.verifiedRequester() : spec.requester();
+      if (!actor.equals(requester)
+          && !principal.administrator()
+          && (policy == null || !policy.getSpec().approvers().contains(actor))) {
+        throw new ForbiddenException();
+      }
+      if (!java.util.Set.of("Requested", "Approved", "Active").contains(status.phase())) {
+        throw new ClientErrorException("Access has already ended", 409);
+      }
+      request.setStatus(status.revoked(actor, Instant.now()));
+      client.resource(request).lockResourceVersion().replaceStatus();
+      return;
+    }
     boolean confirm = "confirm".equals(decision.action());
     if (policy == null
         || !policy.getSpec().requesters().contains(spec.requester())
@@ -69,12 +92,7 @@ public class DecisionEndpoint {
             : actor.equals(spec.requester()) || !policy.getSpec().approvers().contains(actor))) {
       throw new ForbiddenException();
     }
-    var status = request.getStatus();
-    if (metadata.getDeletionTimestamp() != null
-        || !decision.uid().equals(metadata.getUid())
-        || !decision.resourceVersion().equals(metadata.getResourceVersion())
-        || status == null
-        || !"Requested".equals(status.phase())
+    if (!"Requested".equals(status.phase())
         || (!confirm
             && (!spec.requester().equals(status.verifiedRequester())
                 || !policy.getMetadata().getResourceVersion().equals(status.policyVersion())))) {
