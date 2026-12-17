@@ -55,8 +55,8 @@ jobs:
           staging=$(mktemp -d "$RUNNER_TEMP/grantlapse-chart.XXXXXXXX")
           cp -R charts/grantlapse "$staging/grantlapse"
           cp LICENSE CHANGELOG.md "$staging/grantlapse/"
-          version=$(helm show chart "$staging/grantlapse" | awk '$1 == "version:" {print $2}')
-          app_version=$(helm show chart "$staging/grantlapse" | awk '$1 == "appVersion:" {gsub(/"/, "", $2); print $2}')
+          version=$(yq -r '.version' "$staging/grantlapse/Chart.yaml")
+          app_version=$(yq -r '.appVersion' "$staging/grantlapse/Chart.yaml")
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           issuer=https://token.actions.githubusercontent.com
           for component in operator web; do
