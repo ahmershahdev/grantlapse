@@ -5,6 +5,10 @@ admission webhook scoped to that namespace. The operator can manage requests and
 TokenReviews across the cluster. It cannot read Secrets in other namespaces.
 
 Packages and checksums are distributed through [GitHub releases](https://github.com/ahmershahdev/grantlapse/releases).
+For an installation without registry access, download the chart, the two image archives for your architecture and the
+signed `SHA256SUMS` from the same release. Verify the checksums and load the archives with `docker load -i ARCHIVE.tar.gz`.
+Load `grantlapse-operator:offline` and `grantlapse-web:offline` into kind, then install the downloaded chart with
+`--set operator.image=grantlapse-operator:offline --set web.image=grantlapse-web:offline`.
 For local builds, run Maven verification and `npm run build:dashboard` in `web/`, then build the images with
 `docker build -t grantlapse-operator:local operator` and `docker build -t grantlapse-web:local web`.
 Load both images into kind and set `operator.image` and `web.image` to their local tags.
@@ -28,7 +32,14 @@ For managed certificate rotation supply `tls.existingSecret` (keys `tls.crt`, `t
 Keep CA data and serving certificates synchronized when rotating them.
 
 Release images are signed using the publishing workflow's GitHub OIDC identity and include build provenance
-and an SBOM. The published chart pins both image digests.
+and an SBOM. The published chart pins both image digests. Verify the checksum file's signature and the downloaded files.
+
+```bash
+cosign verify-blob --bundle SHA256SUMS.bundle \
+  --certificate-identity https://github.com/ahmershahdev/grantlapse/.github/workflows/publish.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
+```
 
 Before uninstalling, stop submissions and remove all AccessRequests, waiting for their cleanup finalizers.
 The pre-delete hook refuses uninstallation while any requests remain. CRDs are retained so other releases can

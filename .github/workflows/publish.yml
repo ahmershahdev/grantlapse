@@ -16,7 +16,7 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,6 +89,7 @@ jobs:
           OPERATOR_DIGEST: ${{ steps.operator.outputs.digest }}
           WEB_DIGEST: ${{ steps.web.outputs.digest }}
         run: |
+          set -euo pipefail
           cp -R charts/grantlapse release-chart
           python3 - <<'PY'
           import os
@@ -104,6 +105,19 @@ jobs:
           PY
           helm lint release-chart --kube-version 1.35.0
           helm package release-chart --destination release
-          (cd release && sha256sum "grantlapse-$VERSION.tgz" > SHA256SUMS)
+          for component in operator web; do
+            for arch in amd64 arm64; do
+              digest_var="${component^^}_DIGEST"
+              ref="ghcr.io/ahmershahdev/grantlapse-$component@${!digest_var}"
+              docker pull --platform "linux/$arch" "$ref"
+              docker tag "$ref" "grantlapse-$component:offline"
+              docker save --platform "linux/$arch" "grantlapse-$component:offline" | gzip > "release/grantlapse-$component-$arch.tar.gz"
+            done
+          done
+          (cd release && sha256sum *.tgz *.tar.gz > SHA256SUMS)
+          cosign sign-blob --yes --bundle release/SHA256SUMS.bundle release/SHA256SUMS
+          cosign verify-blob --bundle release/SHA256SUMS.bundle \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/publish.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com release/SHA256SUMS
           gh release create "v$VERSION" release/* --target "$GITHUB_SHA" --prerelease \
-            --title "GrantLapse $VERSION" --notes "Preview release with the Helm chart, signed multi-architecture operator and dashboard images, and image SBOMs."
+            --title "GrantLapse $VERSION" --notes "Preview release with a digest-pinned Helm chart, signed multi-architecture images, image SBOMs and signed checksums for downloadable container archives."
