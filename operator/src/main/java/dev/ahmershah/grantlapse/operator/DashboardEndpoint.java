@@ -124,7 +124,9 @@ public class DashboardEndpoint {
         Boolean.TRUE.equals(spec.emergency()),
         phase,
         status == null ? null : status.expiresAt(),
-        owner && phase.equals("Active") && status != null ? status.credentialSecretRef() : null,
+        owner && phase.equals("Active") && metadata.getDeletionTimestamp() == null
+            ? status.credentialSecretRef()
+            : null,
         List.copyOf(actions));
   }
 }
