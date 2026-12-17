@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -40,8 +41,8 @@ class AuditRepositoryTest {
                           "Requested",
                           "alice",
                           Instant.now().toString()))));
-      repository.record(request);
-      repository.record(request);
+      repository.record(request, List.of("webhook", "email"));
+      repository.record(request, List.of("webhook", "email"));
       var filter = new AuditRepository.Filter(null, null, null, null);
       assertEquals(
           1,
@@ -64,6 +65,20 @@ class AuditRepositoryTest {
           repository
               .search("other", new DecisionIdentity.Actor("alice", true), filter, 10)
               .isEmpty());
+      var notifications = repository.notifications();
+      try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+        var first = pool.submit(() -> notifications.claim("test", "webhook"));
+        var second = pool.submit(() -> notifications.claim("test", "webhook"));
+        var a = first.get();
+        var b = second.get();
+        assertTrue((a == null) != (b == null));
+        notifications.complete(a == null ? b : a, true);
+      }
+      assertNull(notifications.claim("test", "webhook"));
+      var email = notifications.claim("test", "email");
+      assertNotNull(email);
+      notifications.complete(email, false);
+      assertNull(notifications.claim("test", "email"));
       try (var connection = data.getConnection();
           var statement = connection.createStatement()) {
         try (var rows =
