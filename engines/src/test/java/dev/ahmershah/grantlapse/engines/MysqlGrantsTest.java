@@ -40,6 +40,31 @@ class MysqlGrantsTest extends GrantContract {
     }
   }
 
+  @Test
+  void restrictedAdministratorManagesGrants() throws Exception {
+    String password = "Aa1!" + UUID.randomUUID();
+    try (var connection = admin.getConnection();
+        var sql = connection.createStatement()) {
+      sql.execute("CREATE USER 'gl_limited'@'%' IDENTIFIED BY '" + password + "' REQUIRE SSL");
+      sql.execute("GRANT CREATE USER, PROCESS, CONNECTION_ADMIN ON *.* TO 'gl_limited'@'%'");
+      sql.execute("GRANT SELECT (User, Host, User_attributes) ON mysql.user TO 'gl_limited'@'%'");
+      sql.execute("GRANT 'report_reader' TO 'gl_limited'@'%' WITH ADMIN OPTION");
+      sql.execute("SET DEFAULT ROLE 'report_reader' TO 'gl_limited'@'%'");
+    }
+    var limited = new MysqlDataSource();
+    limited.setServerName(database.getHost());
+    limited.setPort(database.getMappedPort(3306));
+    limited.setDatabaseName(database.getDatabaseName());
+    limited.setSslMode("REQUIRED");
+    limited.setUser("gl_limited");
+    limited.setPassword(password);
+    verifyLifecycle(new MysqlGrants(limited), admin, role);
+    try (var connection = limited.getConnection();
+        var sql = connection.createStatement()) {
+      assertThrows(SQLException.class, () -> sql.execute("DELETE FROM report"));
+    }
+  }
+
   @AfterAll
   static void stop() {
     database.stop();

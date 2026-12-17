@@ -48,6 +48,7 @@ helm upgrade --install grantlapse oci://ghcr.io/ahmershahdev/charts/grantlapse \
 ```
 
 Configure your database endpoint, predefined role, admin Secret and OIDC issuer before issuing real grants.
+Use the dedicated [database administrator permissions](docs/database-permissions.md) for each engine.
 The public website includes the guide and dashboard shell. A configured installation provides the authenticated workspace.
 Read the [installation guide][install], [access workflow][workflow] and [Helm chart](charts/grantlapse/README.md).
 See the [changelog](CHANGELOG.md) and chart reference for signature verification and offline installation.

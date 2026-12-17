@@ -22,6 +22,11 @@ abstract class GrantContract {
 
   @Test
   void concurrentRetriesGrantOnlyTheRoleAndRemovalEndsTheSession() throws Exception {
+    verifyLifecycle(adapter, database, role);
+  }
+
+  static void verifyLifecycle(DatabaseGrants adapter, DataSource database, String role)
+      throws Exception {
     UUID id = UUID.randomUUID();
     String login = adapter.loginName(id);
     String password = "Aa1!" + UUID.randomUUID();
