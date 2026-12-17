@@ -1,3 +1,5 @@
+export const defaultOrigin = "https://grantlapse.ahmershah.dev";
+
 export function publicOrigin(value) {
   const url = new URL(value);
   const host = url.hostname.replace(/\.$/, "");

@@ -90,7 +90,7 @@ export function page(path, origin, nonce, assets, workspace = false) {
     });
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="theme-color" content="#153e36">
-${isPublic ? `<meta name="description" content="${summary}"><link rel="canonical" href="${canonical}"><meta property="og:title" content="${title}"><meta property="og:description" content="${summary}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><script type="application/ld+json" nonce="${nonce}">${JSON.stringify({ "@context": "https://schema.org", "@graph": schema })}</script>` : '<meta name="robots" content="noindex, follow">'}
+${isPublic ? `<meta name="description" content="${summary}"><link rel="canonical" href="${canonical}"><link rel="describedby" href="${origin}/llms.txt"><meta property="og:title" content="${title}"><meta property="og:description" content="${summary}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><script type="application/ld+json" nonce="${nonce}">${JSON.stringify({ "@context": "https://schema.org", "@graph": schema })}</script>` : '<meta name="robots" content="noindex, follow">'}
 <link rel="icon" type="image/svg+xml" href="${assets.logo}"><link rel="stylesheet" href="${assets.style}">
 <script defer nonce="${nonce}" src="${assets.network}"></script>
 </head><body${isOffline ? ' data-offline="true"' : ""}><a class="skip" href="#content">Skip to content</a><header><div class="wrap bar">
