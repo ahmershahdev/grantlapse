@@ -48,6 +48,10 @@ jobs:
         working-directory: web
       - run: npx --no-install playwright-core install chromium && npm run test:browser
         working-directory: web
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: grantlapse-lifecycle
+      - run: python3 scripts/test-lifecycle.py kind-grantlapse-lifecycle --restart
 
   docs:
     runs-on: ubuntu-latest

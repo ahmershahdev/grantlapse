@@ -47,6 +47,11 @@ It watches its current namespace, binds approved requests to a server UID, and s
 Approval identities come from the protected status subresource. Restrict status writes to trusted controllers.
 The PostgreSQL endpoint must present a certificate trusted by the operator JVM and valid for the registered host.
 
+To exercise the lifecycle, use a disposable kind cluster and run `python scripts/test-lifecycle.py kind-NAME --restart`
+after building. The test provisions a TLS-enabled PostgreSQL container, opens a session using the request Secret,
+stops the operator through expiry, and verifies that restart disconnects the session and removes the role and Secret.
+It requires Docker, kubectl, Java 21 with keytool, OpenSSL and Python 3.11 or newer.
+
 | Milestone | Target | Result |
 | --- | --- | --- |
 | M1 MVP: PostgreSQL grants that expire | 2027-06-06 | Request access with `kubectl`, approve it, and watch the user disappear on time. |
