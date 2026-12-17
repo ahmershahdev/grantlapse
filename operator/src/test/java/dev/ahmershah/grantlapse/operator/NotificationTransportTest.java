@@ -190,4 +190,126 @@ class NotificationTransportTest {
         "system:grantlapse",
         "2026-12-17T00:00:00Z");
   }
+
+  @Test
+  void claimsCompletesAndExhaustsOutboxDeliveriesAgainstPostgres() throws Exception {
+    try (var postgres =
+        new org.testcontainers.postgresql.PostgreSQLContainer("postgres:17-alpine")) {
+      postgres.start();
+      var data = new org.postgresql.ds.PGSimpleDataSource();
+      data.setURL(postgres.getJdbcUrl());
+      data.setUser(postgres.getUsername());
+      data.setPassword(postgres.getPassword());
+      var repository = new AuditRepository(data);
+      var client =
+          (io.fabric8.kubernetes.client.KubernetesClient)
+              java.lang.reflect.Proxy.newProxyInstance(
+                  io.fabric8.kubernetes.client.KubernetesClient.class.getClassLoader(),
+                  new Class<?>[] {io.fabric8.kubernetes.client.KubernetesClient.class},
+                  (object, method, args) -> {
+                    if (method.getName().equals("getNamespace")) return "fixture";
+                    throw new UnsupportedOperationException(method.getName());
+                  });
+      var store =
+          new AuditStore(client, null, null) {
+            @Override
+            boolean enabled() {
+              return true;
+            }
+
+            @Override
+            synchronized AuditRepository repository() {
+              return repository;
+            }
+          };
+      var settings =
+          new NotificationSettings(
+              Optional.empty(), Optional.empty(), Optional.of("fixture@example.test"));
+      var delivered = new AtomicInteger();
+      var worker =
+          new NotificationWorker(
+              store, client, settings, new ObjectMapper(), messages -> delivered.incrementAndGet());
+      var event = UUID.randomUUID();
+      enqueue(repository, event);
+      worker.deliver();
+      worker.deliver();
+      assertEquals(1, delivered.get());
+      assertNull(repository.notifications().claim("fixture", "email"));
+      var failing =
+          new NotificationWorker(
+              store,
+              client,
+              settings,
+              new ObjectMapper(),
+              messages -> {
+                throw new IllegalStateException("Fixture mail failed");
+              });
+      var transientFailure = UUID.randomUUID();
+      enqueue(repository, transientFailure);
+      failing.deliver();
+      assertNull(repository.notifications().claim("fixture", "email"));
+      var exhausted = UUID.randomUUID();
+      enqueue(repository, exhausted);
+      try (var connection = data.getConnection();
+          var update =
+              connection.prepareStatement(
+                  "UPDATE grantlapse_notification SET attempts=? WHERE event_id=?")) {
+        update.setInt(1, NotificationRepository.MAX_ATTEMPTS - 1);
+        update.setObject(2, exhausted);
+        assertEquals(1, update.executeUpdate());
+      }
+      failing.deliver();
+      assertNull(repository.notifications().claim("fixture", "email"));
+      try (var connection = data.getConnection();
+          var query =
+              connection.prepareStatement(
+                  "SELECT attempts, delivered_at FROM grantlapse_notification WHERE event_id=?")) {
+        query.setObject(1, exhausted);
+        try (var rows = query.executeQuery()) {
+          assertTrue(rows.next());
+          assertEquals(NotificationRepository.MAX_ATTEMPTS, rows.getInt(1));
+          assertNull(rows.getObject(2));
+        }
+      }
+      var unavailable =
+          new AuditStore(client, null, null) {
+            @Override
+            boolean enabled() {
+              return true;
+            }
+
+            @Override
+            synchronized AuditRepository repository() {
+              throw new IllegalStateException("Fixture unavailable");
+            }
+          };
+      assertDoesNotThrow(
+          () ->
+              new NotificationWorker(unavailable, client, settings, new ObjectMapper(), null)
+                  .deliver());
+    }
+  }
+
+  private static void enqueue(AuditRepository repository, UUID id) throws java.sql.SQLException {
+    var request = new AccessRequest();
+    request.setMetadata(
+        new io.fabric8.kubernetes.api.model.ObjectMetaBuilder()
+            .withName("review")
+            .withNamespace("fixture")
+            .withUid(UUID.randomUUID().toString())
+            .build());
+    request.setSpec(new AccessRequest.Spec("reports", 2, "Fixture", "alice"));
+    request.setStatus(
+        new AccessRequest.Status(
+                "Expired", "alice", "bob", null, null, null, null, null, null, null)
+            .withAudit(
+                java.util.List.of(
+                    new AccessRequest.AuditEntry(
+                        id.toString(),
+                        "Expired",
+                        "Expired",
+                        "system:grantlapse",
+                        java.time.Instant.now().toString()))));
+    repository.record(request, java.util.List.of("email"));
+  }
 }
