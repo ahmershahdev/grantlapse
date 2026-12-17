@@ -19,7 +19,10 @@ class SqlServerContractTest extends GrantContract {
   @BeforeAll
   static void start() throws Exception {
     server =
-        new MSSQLServerContainer("mcr.microsoft.com/mssql/server:2022-CU20-ubuntu-22.04")
+        new MSSQLServerContainer(
+                System.getProperty(
+                    "grantlapse.sqlserver.image",
+                    "mcr.microsoft.com/mssql/server:2022-CU20-ubuntu-22.04"))
             .acceptLicense();
     server.start();
     admin.setURL(server.getJdbcUrl());

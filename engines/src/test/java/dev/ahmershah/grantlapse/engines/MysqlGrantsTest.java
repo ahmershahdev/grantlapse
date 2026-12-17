@@ -16,7 +16,8 @@ class MysqlGrantsTest extends GrantContract {
     super(grants, admin, role);
   }
 
-  static final MySQLContainer database = new MySQLContainer("mysql:8.4.13");
+  static final MySQLContainer database =
+      new MySQLContainer(System.getProperty("grantlapse.mysql.image", "mysql:8.4.13"));
   static final MysqlDataSource admin = new MysqlDataSource();
   static final MysqlGrants grants = new MysqlGrants(admin);
   static final String role = "report_reader";

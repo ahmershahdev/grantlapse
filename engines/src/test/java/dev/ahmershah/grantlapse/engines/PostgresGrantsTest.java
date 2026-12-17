@@ -19,7 +19,9 @@ class PostgresGrantsTest extends GrantContract {
     super(grants, admin, policyRole);
   }
 
-  static final PostgreSQLContainer database = new PostgreSQLContainer("postgres:17-alpine");
+  static final PostgreSQLContainer database =
+      new PostgreSQLContainer(
+          System.getProperty("grantlapse.postgres.image", "postgres:17-alpine"));
   static final PGSimpleDataSource admin = new PGSimpleDataSource();
   static final PostgresGrants grants = new PostgresGrants(admin);
   static final String policyRole = "Quarterly \"Readers\" O'Brien";

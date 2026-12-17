@@ -57,6 +57,52 @@ jobs:
       - run: python3 scripts/test-lifecycle.py kind-grantlapse-lifecycle --revoke
       - run: python3 scripts/test-admission.py grantlapse-lifecycle
 
+  engine-versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {test: PostgresGrantsTest, option: '-Dgrantlapse.postgres.image=postgres:18-alpine'}
+          - {test: PostgresGrantsTest, option: '-Dgrantlapse.postgres.image=postgres:19-alpine'}
+          - {test: MysqlGrantsTest, option: '-Dgrantlapse.mysql.image=mysql:9.7'}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: ./mvnw -B -ntp -pl engines -Dtest="$ENGINE_TEST" "$ENGINE_OPTION" verify
+        env:
+          ENGINE_TEST: ${{ matrix.test }}
+          ENGINE_OPTION: ${{ matrix.option }}
+
+  sqlserver-versions:
+    if: vars.GRANTLAPSE_SQLSERVER_EULA == 'Y'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['mcr.microsoft.com/mssql/server:2022-CU20-ubuntu-22.04', 'mcr.microsoft.com/mssql/server:2025-latest']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: ./mvnw -B -ntp -pl engines -Dtest=SqlServerContractTest "-Dgrantlapse.sqlserver.image=$ENGINE_IMAGE" verify
+        env:
+          GRANTLAPSE_SQLSERVER_EULA: ${{ vars.GRANTLAPSE_SQLSERVER_EULA }}
+          ENGINE_IMAGE: ${{ matrix.image }}
+
   docs:
     runs-on: ubuntu-latest
     timeout-minutes: 5

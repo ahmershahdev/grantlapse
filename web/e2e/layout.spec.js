@@ -18,7 +18,10 @@ test("read the public guide on desktop and mobile with the keyboard", async (t) 
     await page.goto("http://127.0.0.1:" + site.address().port + "/");
     await page.keyboard.press("Tab");
     assert.equal(await page.locator(":focus").innerText(), "Skip to content");
-    await page.keyboard.press("Enter");
+    await Promise.all([
+      page.waitForURL("**/#content"),
+      page.keyboard.press("Enter"),
+    ]);
     assert.equal(new URL(page.url()).hash, "#content");
     await page
       .getByRole("link", { name: "Explore the resource guide" })
@@ -33,6 +36,21 @@ test("read the public guide on desktop and mobile with the keyboard", async (t) 
     assert.equal(
       await page.locator("h1").evaluate((h) => getComputedStyle(h).userSelect),
       "none",
+    );
+    assert.ok(
+      await page
+        .locator("h2")
+        .evaluateAll((headings) =>
+          headings.every(
+            (heading) => getComputedStyle(heading).userSelect === "none",
+          ),
+        ),
+    );
+    assert.equal(
+      await page.evaluate(
+        () => getComputedStyle(document.documentElement).scrollbarWidth,
+      ),
+      "thin",
     );
     await page.close();
   }

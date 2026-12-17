@@ -37,6 +37,8 @@ CI uses the repository variable of the same name.
 The SQL Server engine remains outside the registered DatabaseServer schema pending live verification.
 The same container-backed grant contract runs against PostgreSQL and MySQL on every Maven verification.
 The SQL Server fixture uses that contract when the license opt-in is set.
+CI also checks PostgreSQL 18 and 19 and MySQL 9.7 using the engine fixtures. With the SQL Server opt-in,
+CI checks its 2022 and 2025 container images.
 
 ## Status
 
