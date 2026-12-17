@@ -1,10 +1,17 @@
-import { example, repository, resources, summary } from "./guide.js";
+import {
+  emergency,
+  example,
+  lifecycle,
+  repository,
+  resources,
+  summary,
+} from "./guide.js";
 
 const home = `
 <section class="hero">
   <div class="intro"><p class="eyebrow">Database access control</p>
   <h1>Access with<br>an <em>end time.</em></h1>
-  <p class="lede">GrantLapse is building temporary database access for Kubernetes. Each request ties a person to a policy and an expiry.</p>
+  <p class="lede">GrantLapse gives each approved PostgreSQL request its own login. When time runs out, the operator closes its sessions and removes access.</p>
   <a class="cta" href="/guide">Explore the resource guide <span aria-hidden="true">↗</span></a></div>
   <figure class="instrument"><figcaption><span>Grant duration</span><span>Example</span></figcaption>
   <div class="dial"><div><b>01<span>:</span>00</b><small>HOURS : MINUTES</small></div></div>
@@ -16,9 +23,10 @@ const home = `
 const guide = `<div class="guide"><nav aria-label="Breadcrumb"><a href="/">Home</a> / <span aria-current="page">Resource guide</span></nav>
 <h1>Resource <em>guide.</em></h1><p class="lede">Follow an access request from a named policy to its database.</p>
 ${resources.map(([kind, title, body]) => `<section><p class="eyebrow">${kind}</p><h2>${title}</h2><p>${body}</p></section>`).join("")}
+<section><h2>From request to removal</h2><ol class="lifecycle">${lifecycle.map(([title, body]) => `<li><strong>${title}</strong><p>${body}</p></li>`).join("")}</ol><p>${emergency}</p></section>
 <section><h2>Read a request</h2><p>This example describes one hour of reporting access. The policy supplies the role and approvers.</p>
 <pre tabindex="0" aria-label="Example AccessRequest YAML"><code>${example}</code></pre></section>
-<p><a href="${repository}/blob/main/docs/roadmap.md">Check implementation status ↗</a></p></div>`;
+<p><a href="${repository}/blob/main/docs/roadmap.md">View the project roadmap ↗</a></p></div>`;
 
 export function page(path, origin, nonce, assets) {
   const isGuide = path === "/guide";
