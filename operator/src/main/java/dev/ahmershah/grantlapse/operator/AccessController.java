@@ -1,0 +1,209 @@
+package dev.ahmershah.grantlapse.operator;
+
+import dev.ahmershah.grantlapse.core.Phase;
+import dev.ahmershah.grantlapse.engines.PostgresGrants;
+import io.fabric8.kubernetes.client.KubernetesClient;
+import io.javaoperatorsdk.operator.api.reconciler.*;
+import jakarta.enterprise.context.ApplicationScoped;
+import java.sql.SQLException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+
+@ApplicationScoped
+@ControllerConfiguration(
+    name = "access",
+    generationAwareEventProcessing = false,
+    finalizerName = "grantlapse.ahmershah.dev/remove-access")
+public class AccessController implements Reconciler<AccessRequest>, Cleaner<AccessRequest> {
+  private final KubernetesClient client;
+
+  public AccessController(KubernetesClient client) {
+    this.client = client;
+  }
+
+  @Override
+  public UpdateControl<AccessRequest> reconcile(
+      AccessRequest request, Context<AccessRequest> context) {
+    var status = request.getStatus();
+    if (status == null || status.phase() == null) {
+      var initial =
+          new AccessRequest.Status(
+              "Requested", null, null, null, null, null, null, null, null, null);
+      write(request, initial);
+      return UpdateControl.noUpdate();
+    }
+    try {
+      return switch (Phase.valueOf(status.phase())) {
+        case Approved -> approve(request, Instant.now());
+        case Active -> supervise(request, Instant.now());
+        case Revoked, Expired, Failed -> {
+          if (status.serverUid() != null && status.credentialSecretRef() != null) {
+            remove(request);
+            write(request, change(status, status.phase(), null));
+          }
+          yield UpdateControl.noUpdate();
+        }
+        default -> UpdateControl.noUpdate();
+      };
+    } catch (SQLException e) {
+      throw new IllegalStateException(
+          "Database reconciliation failed, SQL state " + e.getSQLState());
+    }
+  }
+
+  private UpdateControl<AccessRequest> approve(AccessRequest request, Instant now)
+      throws SQLException {
+    var ns = request.getMetadata().getNamespace();
+    var status = request.getStatus();
+    var policy =
+        client
+            .resources(AccessPolicy.class)
+            .inNamespace(ns)
+            .withName(request.getSpec().policyRef())
+            .get();
+    if (policy == null || status.approvedBy() == null || status.approvedAt() == null) {
+      return finish(request, Phase.Failed);
+    }
+    var p = policy.getSpec();
+    var rules =
+        new GrantIssuer.Policy(p.role(), p.maxDurationMinutes(), p.requesters(), p.approvers());
+    var approval =
+        new GrantIssuer.Approval(
+            status.verifiedRequester(),
+            status.approvedBy(),
+            Instant.parse(status.approvedAt()),
+            request.getSpec().durationMinutes());
+    Instant expiry;
+    try {
+      expiry = approval.expiry(rules, now);
+    } catch (IllegalArgumentException e) {
+      return finish(request, Phase.Failed);
+    }
+    if (!now.isBefore(expiry)) {
+      return finish(request, Phase.Expired);
+    }
+    if (status.serverUid() == null) {
+      var server =
+          client.resources(DatabaseServer.class).inNamespace(ns).withName(p.serverRef()).get();
+      if (server == null) {
+        return finish(request, Phase.Failed);
+      }
+      var binding =
+          new AccessRequest.Status(
+              status.phase(),
+              status.verifiedRequester(),
+              status.approvedBy(),
+              status.approvedAt(),
+              expiry.toString(),
+              p.serverRef(),
+              server.getMetadata().getUid(),
+              p.role(),
+              policy.getMetadata().getResourceVersion(),
+              RequestSecrets.name(UUID.fromString(request.getMetadata().getUid())));
+      write(request, binding);
+      return soon();
+    }
+    if (!policy.getMetadata().getResourceVersion().equals(status.policyVersion())) {
+      return finish(request, Phase.Failed);
+    }
+    var db = database(request);
+    var issuer = new GrantIssuer(new RequestSecrets(client), db, () -> checkCurrent(request));
+    issuer.issue(request.getMetadata(), approval, rules, now);
+    write(
+        request,
+        change(
+            status,
+            Phase.Approved.transitionTo(Phase.Active).name(),
+            status.credentialSecretRef()));
+    return soon();
+  }
+
+  private UpdateControl<AccessRequest> supervise(AccessRequest request, Instant now)
+      throws SQLException {
+    var remaining = Duration.between(now, Instant.parse(request.getStatus().expiresAt()));
+    if (!remaining.isPositive()) {
+      return finish(request, Phase.Expired);
+    }
+    return UpdateControl.<AccessRequest>noUpdate().rescheduleAfter(remaining);
+  }
+
+  private UpdateControl<AccessRequest> finish(AccessRequest request, Phase finalPhase)
+      throws SQLException {
+    var status = request.getStatus();
+    if (status.serverUid() != null) {
+      remove(request);
+    }
+    var phase = Phase.valueOf(status.phase()).transitionTo(finalPhase);
+    write(request, change(status, phase.name(), null));
+    return UpdateControl.noUpdate();
+  }
+
+  private void remove(AccessRequest request) throws SQLException {
+    var uid = UUID.fromString(request.getMetadata().getUid());
+    database(request).remove(uid);
+    new RequestSecrets(client).remove(request.getMetadata());
+  }
+
+  private PostgresGrants database(AccessRequest request) {
+    var status = request.getStatus();
+    return new PostgresGrants(
+        PostgresTarget.connect(
+            client, request.getMetadata().getNamespace(), status.serverRef(), status.serverUid()));
+  }
+
+  private void checkCurrent(AccessRequest request) {
+    var current = client.resource(request).get();
+    if (current == null
+        || current.getMetadata().getDeletionTimestamp() != null
+        || !request.getMetadata().getUid().equals(current.getMetadata().getUid())
+        || !request
+            .getMetadata()
+            .getResourceVersion()
+            .equals(current.getMetadata().getResourceVersion())) {
+      throw new IllegalStateException("The request changed during reconciliation");
+    }
+  }
+
+  @Override
+  public DeleteControl cleanup(AccessRequest request, Context<AccessRequest> context) {
+    try {
+      var live = client.resource(request).get();
+      if (live != null
+          && request.getMetadata().getUid().equals(live.getMetadata().getUid())
+          && live.getStatus() != null
+          && live.getStatus().serverUid() != null) {
+        remove(live);
+      }
+      return DeleteControl.defaultDelete();
+    } catch (SQLException e) {
+      throw new IllegalStateException("Database cleanup failed, SQL state " + e.getSQLState());
+    }
+  }
+
+  private static AccessRequest.Status change(AccessRequest.Status s, String phase, String secret) {
+    return new AccessRequest.Status(
+        phase,
+        s.verifiedRequester(),
+        s.approvedBy(),
+        s.approvedAt(),
+        s.expiresAt(),
+        s.serverRef(),
+        s.serverUid(),
+        s.role(),
+        s.policyVersion(),
+        secret);
+  }
+
+  private void write(AccessRequest request, AccessRequest.Status status) {
+    var updated = new AccessRequest();
+    updated.setMetadata(request.getMetadata());
+    updated.setSpec(request.getSpec());
+    updated.setStatus(status);
+    client.resource(updated).lockResourceVersion().replaceStatus();
+  }
+
+  private static UpdateControl<AccessRequest> soon() {
+    return UpdateControl.<AccessRequest>noUpdate().rescheduleAfter(Duration.ofMillis(100));
+  }
+}

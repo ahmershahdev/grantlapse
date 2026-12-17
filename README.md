@@ -42,6 +42,11 @@ PostgreSQL using the owned Secret, including after the Secret is recreated durin
 The removal adapter disables the login, ends existing sessions and drops the role. Owned objects block the drop
 and leave the login disabled for a subsequent cleanup attempt.
 
+Build the operator with `./mvnw verify` and start it with `java -jar operator/target/quarkus-app/quarkus-run.jar`.
+It watches its current namespace, binds approved requests to a server UID, and schedules removal at the grant deadline.
+Approval identities come from the protected status subresource. Restrict status writes to trusted controllers.
+The PostgreSQL endpoint must present a certificate trusted by the operator JVM and valid for the registered host.
+
 | Milestone | Target | Result |
 | --- | --- | --- |
 | M1 MVP: PostgreSQL grants that expire | 2027-06-06 | Request access with `kubectl`, approve it, and watch the user disappear on time. |
