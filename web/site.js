@@ -69,6 +69,19 @@ export function createSite({
         res.writeHead(code, { "Content-Type": type });
         res.end(req.method === "HEAD" ? undefined : body);
       }
+      function html(code, route) {
+        const nonce = randomBytes(18).toString("base64");
+        res.setHeader(
+          "Content-Security-Policy",
+          `default-src 'none'; style-src 'self'; img-src 'self'; script-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+        );
+        if (code !== 200) res.setHeader("X-Robots-Tag", "noindex, follow");
+        return send(
+          code,
+          "text/html; charset=utf-8",
+          page(route, origin, nonce, paths),
+        );
+      }
       const current = Math.floor(now() / minute);
       if (current !== window) {
         counts.clear();
@@ -90,16 +103,7 @@ export function createSite({
       }
       const path = req.url.split("?", 1)[0];
       if (path === "/" || path === "/guide") {
-        const nonce = randomBytes(18).toString("base64");
-        res.setHeader(
-          "Content-Security-Policy",
-          `default-src 'none'; style-src 'self'; img-src 'self'; script-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
-        );
-        return send(
-          200,
-          "text/html; charset=utf-8",
-          page(path, origin, nonce, paths),
-        );
+        return html(200, path);
       }
       const file = assets.get(path);
       if (file) {
@@ -116,7 +120,7 @@ export function createSite({
         res.setHeader("Cache-Control", "public, no-cache");
         return send(200, document[0] + "; charset=utf-8", document[1]);
       }
-      return send(404, "text/plain", "Page not found");
+      return html(404, "/404");
     },
   );
 }
