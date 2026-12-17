@@ -98,8 +98,9 @@ jobs:
           WEB_DIGEST: ${{ steps.web.outputs.digest }}
         run: |
           set -euo pipefail
-          export PREVIOUS_CHART_VERSION=$(yq -r '.version' charts/grantlapse/Chart.yaml)
-          export PREVIOUS_APP_VERSION=$(yq -r '.appVersion' charts/grantlapse/Chart.yaml)
+          PREVIOUS_CHART_VERSION=$(yq -r '.version' charts/grantlapse/Chart.yaml)
+          PREVIOUS_APP_VERSION=$(yq -r '.appVersion' charts/grantlapse/Chart.yaml)
+          export PREVIOUS_CHART_VERSION PREVIOUS_APP_VERSION
           cp -R charts/grantlapse release-chart
           cp LICENSE CHANGELOG.md release-chart/
           yq -i '.version = strenv(VERSION) | .appVersion = strenv(VERSION)' release-chart/Chart.yaml
