@@ -22,7 +22,11 @@ const logo = asset("logo.svg", "image/svg+xml");
 const assets = new Map([style, logo].map((entry) => [entry.path, entry]));
 const paths = { style: style.path, logo: logo.path };
 
-export function createSite({ origin, limit = 180, now = Date.now }) {
+export function createSite({
+  origin = "https://grantlapse.ahmershah.dev",
+  limit = 180,
+  now = Date.now,
+} = {}) {
   origin = publicOrigin(origin);
   const counts = new Map();
   const minute = 60_000;
@@ -122,6 +126,6 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   createSite({
-    origin: process.env.PUBLIC_ORIGIN ?? "https://deletesense.ahmershah.dev",
+    origin: process.env.PUBLIC_ORIGIN,
   }).listen(Number(process.env.PORT ?? 4173), process.env.HOST ?? "127.0.0.1");
 }
