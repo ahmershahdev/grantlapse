@@ -34,7 +34,8 @@ blocks removal, the login remains disabled, the objects remain intact and the re
 The SQL Server adapter is under development. Its live container test is enabled only in environments where
 `GRANTLAPSE_SQLSERVER_EULA=Y` indicates acceptance of the Microsoft SQL Server container license.
 CI uses the repository variable of the same name.
-The SQL Server engine remains outside the registered DatabaseServer schema pending live verification.
+The operator prepares SQL Server connections with certificate validation and a pinned server UID. The
+SQL Server engine remains outside the registered DatabaseServer schema pending live verification.
 The same container-backed grant contract runs against PostgreSQL and MySQL on every Maven verification.
 The SQL Server fixture uses that contract when the license opt-in is set.
 CI also checks PostgreSQL 18 and 19 and MySQL 9.7 using the engine fixtures. With the SQL Server opt-in,

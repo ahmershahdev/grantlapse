@@ -48,6 +48,23 @@ class DatabaseTargetTest {
     assertEquals("warehouse", mysql.getDatabaseName());
     assertEquals("VERIFY_IDENTITY", mysql.getSslMode());
     assertEquals("admin", mysql.getUser());
+    var sqlServer = DatabaseTarget.sqlServer(loaded);
+    assertEquals("reports-db", sqlServer.getServerName());
+    assertEquals(5433, sqlServer.getPortNumber());
+    assertEquals("warehouse", sqlServer.getDatabaseName());
+    assertEquals("true", sqlServer.getEncrypt());
+    assertFalse(sqlServer.getTrustServerCertificate());
+    assertEquals("admin", sqlServer.getUser());
+    assertFalse(loaded.toString().contains("fixture"));
+    var sqlServerResource = new DatabaseServer();
+    sqlServerResource.setMetadata(
+        new ObjectMetaBuilder().withName("sql-reports").withNamespace(namespace).build());
+    sqlServerResource.setSpec(
+        new DatabaseServer.Spec("SQLServer", "reports-db", 1433, "warehouse", "admin"));
+    var registered = client.resource(sqlServerResource).create();
+    assertInstanceOf(
+        dev.ahmershah.grantlapse.engines.SqlServerGrants.class,
+        DatabaseTarget.grants(client, namespace, "sql-reports", registered.getMetadata().getUid()));
     assertThrows(
         IllegalStateException.class,
         () -> DatabaseTarget.load(client, namespace, "reports", UUID.randomUUID().toString()));
