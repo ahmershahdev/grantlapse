@@ -5,9 +5,11 @@
   "scripts": {
     "start": "node site.js",
     "lint": "prettier --check .",
-    "test": "node --test"
+    "test": "node --test",
+    "test:browser": "node --test e2e/layout.spec.js"
   },
   "devDependencies": {
+    "playwright-core": "1.66.0",
     "prettier": "3.10.3"
   }
 }

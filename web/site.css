@@ -255,3 +255,100 @@ figcaption span:last-child {
 .readout code {
   color: #d8f9b9;
 }
+.model {
+  padding-top: 2rem;
+  border-top: 1px solid #aab8a9;
+}
+h2 {
+  font-size: clamp(2rem, 4.2vw, 3.6rem);
+  font-weight: 540;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+  margin-top: 2.1rem;
+}
+.cards article {
+  border-top: 2px solid #567054;
+  padding: 1.2rem 0;
+}
+.cards code {
+  color: #4a654d;
+}
+h3 {
+  margin: 0.55rem 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.035em;
+}
+.cards p,
+.guide section p:not(.eyebrow) {
+  color: #465c51;
+  max-width: 60ch;
+}
+footer {
+  font-size: 0.85rem;
+  color: #536456;
+}
+.guide {
+  max-width: 48rem;
+  margin: auto;
+}
+.guide nav {
+  justify-content: flex-start;
+  gap: 0.55rem;
+  margin-bottom: 2.5rem;
+  font-size: 0.9rem;
+}
+.guide section {
+  border-top: 1px solid #bcc8ba;
+  padding-block: 1.7rem;
+}
+.guide section h2 {
+  font-size: 2rem;
+  margin-bottom: 0.75rem;
+}
+.guide .eyebrow {
+  color: #4a654d;
+  margin-bottom: 0.6rem;
+}
+.guide pre {
+  margin-top: 1.5rem;
+  line-height: 1.6;
+  border-radius: 0.4rem;
+}
+@media (max-width: 740px) {
+  main {
+    padding-block: 2.3rem;
+  }
+  .hero,
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .hero {
+    gap: 2.2rem;
+  }
+  .instrument {
+    width: 100%;
+    max-width: 32rem;
+  }
+  .cards {
+    gap: 0.5rem;
+  }
+  .bar,
+  nav {
+    gap: 1rem;
+  }
+  h1 {
+    font-size: clamp(3.3rem, 12vw, 5rem);
+  }
+  .dial b {
+    font-size: clamp(3.1rem, 13vw, 4.6rem);
+  }
+}
+@media (forced-colors: active) {
+  .cta,
+  .instrument {
+    border: 1px solid;
+  }
+}
