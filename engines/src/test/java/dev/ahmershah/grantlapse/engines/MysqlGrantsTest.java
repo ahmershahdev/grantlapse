@@ -135,4 +135,34 @@ class MysqlGrantsTest extends GrantContract {
     grants.remove(id);
     grants.remove(id);
   }
+
+  @Test
+  void expiredWindowsAndAmbiguousAccountsAreRejected() throws Exception {
+    UUID expired = UUID.randomUUID();
+    char[] credential = "Fixture-password".toCharArray();
+    assertThrows(
+        IllegalStateException.class,
+        () -> grants.provision(expired, role, () -> credential, Instant.now().minusSeconds(1)));
+    assertArrayEquals(new char[credential.length], credential);
+    grants.remove(expired);
+    UUID id = UUID.randomUUID();
+    String name = MysqlGrants.username(id);
+    String marker = "grantlapse.ahmershah.dev/" + id;
+    try (var connection = admin.getConnection();
+        var sql = connection.createStatement()) {
+      sql.execute("CREATE USER '" + name + "'@'localhost' ACCOUNT LOCK COMMENT '" + marker + "'");
+      try {
+        assertThrows(SQLException.class, () -> grants.remove(id));
+        sql.execute("CREATE USER '" + name + "'@'%' ACCOUNT LOCK COMMENT '" + marker + "'");
+        assertThrows(SQLException.class, () -> grants.remove(id));
+        try (var rows =
+            sql.executeQuery("SELECT COUNT(*) FROM mysql.user WHERE USER='" + name + "'")) {
+          assertTrue(rows.next());
+          assertEquals(2, rows.getInt(1));
+        }
+      } finally {
+        sql.execute("DROP USER IF EXISTS '" + name + "'@'localhost','" + name + "'@'%'");
+      }
+    }
+  }
 }
