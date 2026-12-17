@@ -4,7 +4,7 @@ import argparse
 import base64
 import json
 import shutil
-import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -24,19 +24,16 @@ def write_yaml(path, value):
     path.write_text(yaml.safe_dump(value, sort_keys=False), encoding="utf-8", newline="\n")
 
 
-def deployment_and_permissions(helm, image):
-    rendered = subprocess.check_output([
-        helm, "template", "grantlapse", str(CHART), "--namespace", "grantlapse",
-        "--set", "web.enabled=false", "--set-string", f"operator.image={image}",
-    ], text=True, encoding="utf-8")
+def deployment_and_permissions(rendered, image):
     resources = {(doc["kind"], doc["metadata"]["name"]): doc for doc in yaml.safe_load_all(rendered) if doc}
     deployment = resources["Deployment", SERVICE_ACCOUNT]["spec"]
     pod = deployment["template"]["spec"]
     container = pod["containers"][0]
+    container["image"] = image
     namespace = {"name": "POD_NAMESPACE", "valueFrom": {"fieldRef": {"fieldPath": "metadata.namespace"}}}
     replacements = {
-        "QUARKUS_HTTP_SSL_CERTIFICATE_FILES": "/tmp/k8s-webhook-server/serving-certs/tls.cert",
-        "QUARKUS_HTTP_SSL_CERTIFICATE_KEY_FILES": "/tmp/k8s-webhook-server/serving-certs/tls.key",
+        "QUARKUS_HTTP_SSL_CERTIFICATE_FILES": "/apiserver.local.config/certificates/apiserver.crt",
+        "QUARKUS_HTTP_SSL_CERTIFICATE_KEY_FILES": "/apiserver.local.config/certificates/apiserver.key",
         "QUARKUS_OPERATOR_SDK_NAMESPACES": "$(POD_NAMESPACE)",
         "QUARKUS_KUBERNETES_CLIENT_NAMESPACE": "$(POD_NAMESPACE)",
         "GRANTLAPSE_AUTH_OPERATOR_IDENTITY": f"system:serviceaccount:$(POD_NAMESPACE):{SERVICE_ACCOUNT}",
@@ -68,7 +65,7 @@ def descriptors(properties):
     ]
 
 
-def generate(destination, helm, image, version):
+def generate(destination, rendered, image, version):
     chart = yaml.safe_load((CHART / "Chart.yaml").read_text(encoding="utf-8"))
     examples = {
         "DatabaseServer": {"engine": "PostgreSQL", "host": "database.example.test", "port": 5432,
@@ -120,7 +117,7 @@ def generate(destination, helm, image, version):
                          "mediatype": "image/svg+xml"}],
                "installModes": [{"type": mode, "supported": mode == "OwnNamespace"} for mode in
                                 ("OwnNamespace", "SingleNamespace", "MultiNamespace", "AllNamespaces")],
-               "install": deployment_and_permissions(helm, image),
+               "install": deployment_and_permissions(rendered, image),
                "customresourcedefinitions": {"owned": owned},
                "relatedImages": [{"name": "operator", "image": image}],
                "webhookdefinitions": [{"type": "MutatingAdmissionWebhook", "generateName": f"accessrequests.{GROUP}",
@@ -154,25 +151,25 @@ def generate(destination, helm, image, version):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--helm", default="helm")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--image")
     parser.add_argument("--version")
     args = parser.parse_args()
+    rendered = sys.stdin.read()
     version = args.version or str(yaml.safe_load((CHART / "Chart.yaml").read_text(encoding="utf-8"))["appVersion"])
     image = args.image or yaml.safe_load((CHART / "values.yaml").read_text(encoding="utf-8"))["operator"]["image"]
     destination = OUTPUT / version
     if args.check:
         with tempfile.TemporaryDirectory() as folder:
             reference = Path(folder)
-            generate(reference, args.helm, image, version)
+            generate(reference, rendered, image, version)
             def files(path):
                 return {p.relative_to(path): p.read_text(encoding="utf-8") for p in path.rglob("*") if p.is_file()}
 
             if files(reference) != files(destination):
                 raise SystemExit("OLM bundle differs from generated source")
     else:
-        generate(destination, args.helm, image, version)
+        generate(destination, rendered, image, version)
 
 
 if __name__ == "__main__":

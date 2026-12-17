@@ -170,9 +170,9 @@ spec:
                     fieldRef:
                       fieldPath: metadata.namespace
                 - name: QUARKUS_HTTP_SSL_CERTIFICATE_FILES
-                  value: /tmp/k8s-webhook-server/serving-certs/tls.cert
+                  value: /apiserver.local.config/certificates/apiserver.crt
                 - name: QUARKUS_HTTP_SSL_CERTIFICATE_KEY_FILES
-                  value: /tmp/k8s-webhook-server/serving-certs/tls.key
+                  value: /apiserver.local.config/certificates/apiserver.key
                 - name: QUARKUS_HTTP_INSECURE_REQUESTS
                   value: disabled
                 - name: QUARKUS_OPERATOR_SDK_NAMESPACES
