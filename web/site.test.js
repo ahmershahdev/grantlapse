@@ -79,3 +79,17 @@ test("only reads are allowed and concurrent requests share the IP limit", async 
   time = 60_000;
   assert.equal((await get("/missing")).status, 404);
 });
+test("the browser guide and full text document describe the same access workflow", async (t) => {
+  const get = await fixture(t);
+  const html = await (await get("/guide")).text();
+  const fullText = await (await get("/llms-full.txt")).text();
+  for (const label of [
+    "Confirm the request",
+    "Approve the grant",
+    "End access",
+    "spec.emergency",
+  ]) {
+    assert.ok(html.includes(label));
+    assert.ok(fullText.includes(label));
+  }
+});

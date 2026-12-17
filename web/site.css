@@ -357,3 +357,17 @@ footer {
     border: 1px solid;
   }
 }
+
+.lifecycle {
+  padding-inline-start: 1.5rem;
+}
+.lifecycle li {
+  padding-inline-start: 0.3rem;
+  margin-block: 1.1rem;
+}
+.lifecycle li::marker {
+  color: var(--ink, #153e36);
+}
+.lifecycle li p {
+  margin-block: 0.25rem 0;
+}
