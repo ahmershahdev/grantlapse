@@ -218,7 +218,7 @@ public class AccessController implements Reconciler<AccessRequest>, Cleaner<Acce
     var updated = new AccessRequest();
     updated.setMetadata(request.getMetadata());
     updated.setSpec(request.getSpec());
-    updated.setStatus(status);
+    updated.setStatus(AuditTrail.transition(request, status, Instant.now()));
     client.resource(updated).lockResourceVersion().replaceStatus();
   }
 

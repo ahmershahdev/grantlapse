@@ -84,6 +84,13 @@ class DecisionEndpointTest {
       var outcome = entry.get();
       assertEquals(action.equals("approve") ? "Approved" : "Denied", outcome.getStatus().phase());
       assertEquals("manager", outcome.getStatus().approvedBy());
+      var history = outcome.getStatus().audit();
+      assertEquals(
+          List.of("Requested", "Confirmed", action.equals("approve") ? "Approved" : "Denied"),
+          history.stream().map(AccessRequest.AuditEntry::event).toList());
+      assertEquals(
+          List.of("analyst", "analyst", "manager"),
+          history.stream().map(AccessRequest.AuditEntry::actor).toList());
       if ("approve".equals(action)) {
         var revised = client.resource(policy).get();
         revised.setSpec(

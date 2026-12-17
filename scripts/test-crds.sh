@@ -56,6 +56,9 @@ expect_invalid accessrequest review -p '{"spec":{"policyRef":"other"}}'
 expect_invalid accessrequest review --subresource=status -p '{"status":{"phase":"Unknown"}}'
 "${k[@]}" patch accessrequest review --subresource=status --type=merge -p '{"status":{"phase":"Requested"}}'
 [[ $("${k[@]}" get accessrequest review -o jsonpath='{.status.phase}') == Requested ]]
+"${k[@]}" patch accessrequest review --subresource=status --type=merge \
+  -p '{"status":{"audit":[{"id":"00000000-0000-0000-0000-000000000001","event":"Requested","phase":"Requested","actor":"fixture","at":"2026-12-17T12:00:00Z"}]}}'
+expect_invalid accessrequest review --subresource=status -p '{"status":{"audit":[]}}'
 
 if "${k[@]}" create --dry-run=server -f - <<'YAML'
 apiVersion: grantlapse.ahmershah.dev/v1alpha1
