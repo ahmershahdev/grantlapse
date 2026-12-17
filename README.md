@@ -26,6 +26,20 @@ The page checks server reachability and restores navigation when the connection 
 Crawler files and the worker script revalidate using content-derived ETags. The public site applies per-address
 and total request limits per minute, configurable with `PUBLIC_RATE_LIMIT_PEER` and `PUBLIC_RATE_LIMIT_TOTAL`.
 
+## Access dashboard
+
+Use Node 24.15 or newer from the Node 24 LTS line. In `web/`, run `npm ci`, `npm run build:dashboard` and
+`npm start`. The Angular workspace is served at `/dashboard/`. Its sign-in configuration comes from
+`OIDC_AUTHORITY`, `OIDC_CLIENT_ID` and `OPERATOR_ORIGIN`. Use an HTTPS issuer, a public authorization-code
+client with PKCE and a redirect URI of `https://grantlapse.ahmershah.dev/dashboard/`. The operator origin must
+use HTTPS with a trusted certificate. Add its CA through `NODE_EXTRA_CA_CERTS` when necessary.
+
+Configure Kubernetes JWT authentication to accept the provider's ID token and map its username claim to the
+same names used in AccessPolicy. The OIDC client ID must match the operator's `grantlapse.auth.audience`.
+Give authorized requesters namespace-scoped create permission on AccessRequest. Submissions use the
+requester's own token so admission stamps the authenticated identity. Review actions use the operator's
+TokenReview and policy checks. The public guide is available without identity configuration.
+
 ## MySQL access
 
 Register a `DatabaseServer` with engine `MySQL`, a TLS-verified MySQL 8.4 endpoint, and an admin Secret
