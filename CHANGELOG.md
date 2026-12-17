@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+
+- Add the OLM operator bundle, scorecard and signed OCI bundle workflow.
+- Document and exercise restricted database administrators for all three engines.
+- Add a reproducible kind demo with five separate identities and approval, revocation and expiry scenarios.
+- Improve social previews, offline recovery testing, proxy security tests and admission coverage.
+
 ## Chart 0.1.1 — application 0.1.0
 
 - Added an OCI Helm distribution with Artifact Hub package metadata, screenshots, changelog and installation guide.

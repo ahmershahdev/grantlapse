@@ -29,10 +29,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          version=$(helm show chart charts/grantlapse | awk '$1 == "version:" {print $2}')
+          version=$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("pom.xml").getroot().findtext("{*}version"))')
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          app_version=$(helm show chart charts/grantlapse | awk '$1 == "appVersion:" {gsub(/"/, "", $2); print $2}')
-          [[ "$version" == "$app_version" ]]
           git fetch --no-tags origin "refs/tags/v$version:refs/tags/v$version"
           [[ "$(git rev-parse "refs/tags/v$version^{commit}")" == "$GITHUB_SHA" ]]
           status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
@@ -101,17 +99,26 @@ jobs:
         run: |
           set -euo pipefail
           cp -R charts/grantlapse release-chart
+          cp LICENSE CHANGELOG.md release-chart/
+          yq -i '.version = strenv(VERSION) | .appVersion = strenv(VERSION)' release-chart/Chart.yaml
+          if [[ "$VERSION" != 0.* ]]; then
+            yq -i '.annotations."artifacthub.io/prerelease" = "false" |
+              .annotations."artifacthub.io/changes" = "- kind: added\n  description: Stable release with an OLM bundle and verified three-engine access lifecycle.\n"' release-chart/Chart.yaml
+          fi
           python3 - <<'PY'
           import os
+          import re
           from pathlib import Path
-          values = Path("release-chart/values.yaml")
-          text = values.read_text()
-          version = os.environ["VERSION"]
-          for component in ("operator", "web"):
-              tag = f"ghcr.io/ahmershahdev/grantlapse-{component}:{version}"
-              assert text.count(tag) == 1, "Chart image does not match release version"
-              text = text.replace(tag, f"{tag}@{os.environ[component.upper() + '_DIGEST']}")
-          values.write_text(text)
+          for filename in ("values.yaml", "Chart.yaml"):
+              path = Path("release-chart") / filename
+              text = path.read_text()
+              version = os.environ["VERSION"]
+              for component in ("operator", "web"):
+                  pattern = rf"ghcr\.io/ahmershahdev/grantlapse-{component}:[0-9]+\.[0-9]+\.[0-9]+(?:@sha256:[a-f0-9]{{64}})?"
+                  ref = f"ghcr.io/ahmershahdev/grantlapse-{component}:{version}@{os.environ[component.upper() + '_DIGEST']}"
+                  text, count = re.subn(pattern, ref, text)
+                  assert count == 1, f"Expected one {component} image in {filename}"
+              path.write_text(text)
           PY
           helm lint release-chart --kube-version 1.35.0
           helm package release-chart --destination release
@@ -129,5 +136,14 @@ jobs:
           cosign verify-blob --bundle release/SHA256SUMS.bundle \
             --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/publish.yml@refs/heads/main" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com release/SHA256SUMS
-          gh release create "v$VERSION" release/* --verify-tag --prerelease \
-            --title "GrantLapse $VERSION" --notes "Preview release with a digest-pinned Helm chart, signed multi-architecture images, image SBOMs and signed checksums for downloadable container archives."
+          python3 - <<'PYNOTES'
+          import os
+          from pathlib import Path
+          text = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          section = text.split("\n## " + os.environ["VERSION"] + "\n", 1)[1].split("\n## ", 1)[0]
+          Path("release-notes.md").write_text(section.strip() + "\n", encoding="utf-8")
+          PYNOTES
+          flags=()
+          if [[ "$VERSION" == 0.* ]]; then flags+=(--prerelease); fi
+          gh release create "v$VERSION" release/* --verify-tag "${flags[@]}" \
+            --title "GrantLapse $VERSION" --notes-file release-notes.md
