@@ -5,6 +5,14 @@ admission webhook scoped to that namespace. The operator can manage requests and
 TokenReviews across the cluster. It cannot read Secrets in other namespaces.
 
 Packages and checksums are distributed through [GitHub releases](https://github.com/ahmershahdev/grantlapse/releases).
+Install the preview release from its versioned chart package.
+
+```bash
+helm upgrade --install grantlapse \
+  https://github.com/ahmershahdev/grantlapse/releases/download/v0.1.0/grantlapse-0.1.0.tgz \
+  --namespace grantlapse --create-namespace
+```
+
 For an installation without registry access, download the chart, the two image archives for your architecture and the
 signed `SHA256SUMS` from the same release. Verify the checksums and load the archives with `docker load -i ARCHIVE.tar.gz`.
 Load `grantlapse-operator:offline` and `grantlapse-web:offline` into kind, then install the downloaded chart with
@@ -40,6 +48,10 @@ cosign verify-blob --bundle SHA256SUMS.bundle \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
 sha256sum --ignore-missing -c SHA256SUMS
 ```
+
+For future releases, update the chart version and image tags, wait for CI on main, and create the protected version tag
+at that commit using an authorized maintainer account. Dispatch the Publish release workflow on main. The workflow
+requires that the tag already points to the selected commit and rejects an existing release.
 
 Before uninstalling, stop submissions and remove all AccessRequests, waiting for their cleanup finalizers.
 The pre-delete hook refuses uninstallation while any requests remain. CRDs are retained so other releases can

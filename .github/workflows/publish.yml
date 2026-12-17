@@ -26,11 +26,19 @@ jobs:
           version: v4.3.3
       - name: Verify release version
         id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version=$(helm show chart charts/grantlapse | awk '$1 == "version:" {print $2}')
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          existing=$(git ls-remote --tags origin "refs/tags/v$version")
-          [[ -z "$existing" ]]
+          git fetch --no-tags origin "refs/tags/v$version:refs/tags/v$version"
+          [[ "$(git rev-parse "refs/tags/v$version^{commit}")" == "$GITHUB_SHA" ]]
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --header "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/v$version")
+          if [[ "$status" != 404 ]]; then
+            echo "Release already exists or cannot be checked (HTTP $status)" >&2
+            exit 1
+          fi
           echo "value=$version" >> "$GITHUB_OUTPUT"
           python3 scripts/check-chart-crds.py
           helm lint charts/grantlapse --kube-version 1.35.0
@@ -119,5 +127,5 @@ jobs:
           cosign verify-blob --bundle release/SHA256SUMS.bundle \
             --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/publish.yml@refs/heads/main" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com release/SHA256SUMS
-          gh release create "v$VERSION" release/* --target "$GITHUB_SHA" --prerelease \
+          gh release create "v$VERSION" release/* --verify-tag --prerelease \
             --title "GrantLapse $VERSION" --notes "Preview release with a digest-pinned Helm chart, signed multi-architecture images, image SBOMs and signed checksums for downloadable container archives."
