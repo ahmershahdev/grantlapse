@@ -7,7 +7,7 @@ on:
         description: Bundle version present in the catalog
         required: true
         type: string
-        default: '0.1.0'
+        default: '1.0.0'
 
 permissions:
   contents: read

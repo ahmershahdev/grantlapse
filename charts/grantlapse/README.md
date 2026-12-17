@@ -16,11 +16,11 @@ Install one release per namespace on Kubernetes 1.34 or later. The chart registe
 admission webhook scoped to that namespace. The operator can manage requests and their Secrets there, and create
 TokenReviews across the cluster. It cannot read Secrets in other namespaces.
 
-Install the signed OCI preview chart, version 0.1.1, with the v0.1.0 application.
+Install the signed OCI chart, version 1.0.0, with the v1.0.0 application.
 
 ```bash
 helm upgrade --install grantlapse oci://ghcr.io/ahmershahdev/charts/grantlapse \
-  --version 0.1.1 --namespace grantlapse --create-namespace --wait --timeout 15m
+  --version 1.0.0 --namespace grantlapse --create-namespace --wait --timeout 15m
 ```
 
 Verify the chart's keyless signature using the publishing workflow's GitHub identity.
@@ -29,7 +29,7 @@ Verify the chart's keyless signature using the publishing workflow's GitHub iden
 cosign verify --certificate-identity \
   https://github.com/ahmershahdev/grantlapse/.github/workflows/publish-helm.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/ahmershahdev/charts/grantlapse:0.1.1
+  ghcr.io/ahmershahdev/charts/grantlapse:1.0.0
 ```
 
 The original preview package and signed checksums remain available through
@@ -37,7 +37,7 @@ The original preview package and signed checksums remain available through
 
 ```bash
 helm upgrade --install grantlapse \
-  https://github.com/ahmershahdev/grantlapse/releases/download/v0.1.0/grantlapse-0.1.0.tgz \
+  https://github.com/ahmershahdev/grantlapse/releases/download/v1.0.0/grantlapse-1.0.0.tgz \
   --namespace grantlapse --create-namespace
 ```
 
