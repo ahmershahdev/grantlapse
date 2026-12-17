@@ -8,13 +8,12 @@ Someone needs production data for an hour, so they get an account. A year later 
 passwords are worse, because the audit log cannot say who ran the query. Full access platforms solve this, but they
 are a large product to run when all a team needs is access that ends.
 
-## What makes it different
+## PostgreSQL access
 
-- Access is a Kubernetes resource, so requests work with `kubectl`, GitOps and the web page alike
-- Every grant is a new database user for one person, so database audit logs name the real person
-- Expiry ends open sessions and drops the user; blocking new logins is not enough
-- A sweep finds and removes leftover users after an outage, and reports anything it cannot remove
-- One policy model for PostgreSQL, MySQL and SQL Server
+- A namespaced Kubernetes request identifies the policy, duration and reason for access.
+- Each approved request gets its own database login and an immutable Kubernetes Secret.
+- At expiry the operator disables the login, ends its sessions and drops the role.
+- After an outage, the operator reconciles existing requests and cleans up expired access.
 
 ## Public guide
 
@@ -24,7 +23,7 @@ the canonical HTTPS origin. The sitemap and crawler documents default to `https:
 ## Status
 
 The Java 21 modules and web tooling build in CI. Run `./mvnw verify` from the repository root.
-In `web/`, run `npm ci`, `npm run lint` and `npm test`. Database provisioning is in development.
+In `web/`, run `npm ci`, `npm run lint` and `npm test`. This milestone uses trusted administrative approvals.
 Track the implementation in [docs/roadmap.md](docs/roadmap.md).
 
 Install the namespaced `DatabaseServer`, `AccessPolicy` and `AccessRequest` schemas with
