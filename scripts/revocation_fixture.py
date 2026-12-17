@@ -28,10 +28,14 @@ def revoke(kube, log, certificate):
     run(*kube, "create", "serviceaccount", "revoker")
     token = run(*kube, "create", "token", "revoker", "--audience=grantlapse.ahmershah.dev", "--duration=10m")
     meta = json.loads(run(*kube, "get", "accessrequest", "review", "-o", "json"))["metadata"]
+    trust = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    trust.verify_mode = ssl.CERT_REQUIRED
+    trust.check_hostname = True
+    trust.load_verify_locations(cafile=str(certificate))
     conn = http.client.HTTPSConnection(
         "127.0.0.1",
         wait_for(port, 15),
-        context=ssl.create_default_context(cafile=str(certificate)),
+        context=trust,
         timeout=12,
     )
     try:
