@@ -62,6 +62,42 @@ class GrantIssuerTest {
   }
 
   @Test
+  void credentialsUseTheSelectedEngineLogin() throws Exception {
+    var request =
+        new ObjectMetaBuilder()
+            .withName("mysql")
+            .withNamespace("testing")
+            .withUid(UUID.randomUUID().toString())
+            .build();
+    var id = UUID.fromString(request.getUid());
+    var loginName = dev.ahmershah.grantlapse.engines.MysqlGrants.username(id);
+    var grants =
+        new dev.ahmershah.grantlapse.engines.DatabaseGrants() {
+          @Override
+          public String loginName(UUID uid) {
+            assertEquals(id, uid);
+            return loginName;
+          }
+
+          @Override
+          public void provision(
+              UUID uid, String role, java.util.function.Supplier<char[]> password, Instant expiry) {
+            assertEquals(id, uid);
+            assertEquals("reader", role);
+            assertEquals(43, password.get().length);
+          }
+
+          @Override
+          public void remove(UUID uid) {}
+        };
+    var receipt =
+        new GrantIssuer(new RequestSecrets(client), grants)
+            .issue(request, new GrantIssuer.Approval("analyst", "manager", now, 30), policy, now);
+    var secret = client.secrets().inNamespace("testing").withName(receipt.secretName()).get();
+    assertEquals(loginName, decode(secret.getData().get("username")));
+  }
+
+  @Test
   void refusesUnauthorizedAndStaleApprovalsBeforeIssuingCredentials() {
     var issuer = new GrantIssuer(new RequestSecrets(client), null);
     var invalid =

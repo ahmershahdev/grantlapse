@@ -21,6 +21,14 @@ Run `npm start` in `web/` to read the public guide at `http://127.0.0.1:4173`. S
 the canonical HTTPS origin. Pages, structured data, the sitemap and crawler files default to
 `https://grantlapse.ahmershah.dev`.
 
+## MySQL access
+
+Register a `DatabaseServer` with engine `MySQL`, a TLS-verified MySQL 8.4 endpoint, and an admin Secret
+in the same namespace. Use a predefined MySQL role with its default host `%` and at most 32 ASCII letters,
+digits and underscores. Each approved request receives its own login and immutable Secret.
+The operator locks the account, terminates sessions and drops it on expiry or revocation. MySQL has no
+minute-level native login expiry, so a running reconciler is required to enforce the grant deadline.
+
 ## Status
 
 The Java 21 modules and web tooling build in CI. Run `./mvnw verify` from the repository root.

@@ -27,6 +27,10 @@ public final class RequestSecrets {
   }
 
   public Secret getOrCreate(ObjectMeta request) {
+    return getOrCreate(request, PostgresGrants.username(UUID.fromString(request.getUid())));
+  }
+
+  public Secret getOrCreate(ObjectMeta request, String login) {
     var uid = UUID.fromString(request.getUid());
     var owner =
         new OwnerReferenceBuilder()
@@ -52,7 +56,7 @@ public final class RequestSecrets {
                 .endMetadata()
                 .withType("Opaque")
                 .withImmutable(true)
-                .addToData("username", encode(PostgresGrants.username(uid)))
+                .addToData("username", encode(login))
                 .addToData(
                     "password",
                     encode(Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)))
@@ -75,7 +79,7 @@ public final class RequestSecrets {
         || !Boolean.TRUE.equals(secret.getImmutable())
         || !"Opaque".equals(secret.getType())
         || secret.getData() == null
-        || !encode(PostgresGrants.username(uid)).equals(secret.getData().get("username"))
+        || !encode(login).equals(secret.getData().get("username"))
         || !validPassword(secret.getData().get("password"))) {
       throw new IllegalStateException("The credential Secret does not match this request");
     }

@@ -1,6 +1,6 @@
 package dev.ahmershah.grantlapse.operator;
 
-import dev.ahmershah.grantlapse.engines.PostgresGrants;
+import dev.ahmershah.grantlapse.engines.DatabaseGrants;
 import io.fabric8.kubernetes.api.model.ObjectMeta;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -35,14 +35,14 @@ public final class GrantIssuer {
   public record Receipt(String secretName, Instant expiresAt) {}
 
   private final RequestSecrets secrets;
-  private final PostgresGrants database;
+  private final DatabaseGrants database;
   private final Runnable checkCurrent;
 
-  public GrantIssuer(RequestSecrets secrets, PostgresGrants database) {
+  public GrantIssuer(RequestSecrets secrets, DatabaseGrants database) {
     this(secrets, database, () -> {});
   }
 
-  GrantIssuer(RequestSecrets secrets, PostgresGrants database, Runnable checkCurrent) {
+  GrantIssuer(RequestSecrets secrets, DatabaseGrants database, Runnable checkCurrent) {
     this.secrets = secrets;
     this.database = database;
     this.checkCurrent = checkCurrent;
@@ -61,7 +61,8 @@ public final class GrantIssuer {
 
   private char[] passwordFor(ObjectMeta request) {
     checkCurrent.run();
-    var secret = secrets.getOrCreate(request);
+    var secret =
+        secrets.getOrCreate(request, database.loginName(UUID.fromString(request.getUid())));
     byte[] bytes = Base64.getDecoder().decode(secret.getData().get("password"));
     char[] password = new char[bytes.length];
     try {

@@ -122,6 +122,7 @@ test("the browser guide and full text document describe the same access workflow
     "Approve the grant",
     "End access",
     "spec.emergency",
+    "MySQL",
   ]) {
     assert.ok(html.includes(label));
     assert.ok(fullText.includes(label));

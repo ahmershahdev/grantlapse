@@ -1,7 +1,7 @@
 package dev.ahmershah.grantlapse.operator;
 
 import dev.ahmershah.grantlapse.core.Phase;
-import dev.ahmershah.grantlapse.engines.PostgresGrants;
+import dev.ahmershah.grantlapse.engines.DatabaseGrants;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.javaoperatorsdk.operator.api.reconciler.*;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -149,11 +149,10 @@ public class AccessController implements Reconciler<AccessRequest>, Cleaner<Acce
     new RequestSecrets(client).remove(request.getMetadata());
   }
 
-  private PostgresGrants database(AccessRequest request) {
+  private DatabaseGrants database(AccessRequest request) {
     var status = request.getStatus();
-    return new PostgresGrants(
-        PostgresTarget.connect(
-            client, request.getMetadata().getNamespace(), status.serverRef(), status.serverUid()));
+    return DatabaseTarget.grants(
+        client, request.getMetadata().getNamespace(), status.serverRef(), status.serverUid());
   }
 
   private void checkCurrent(AccessRequest request) {
