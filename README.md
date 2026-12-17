@@ -29,6 +29,11 @@ digits and underscores. Each approved request receives its own login and immutab
 The operator locks the account, terminates sessions and drops it on expiry or revocation. MySQL has no
 minute-level native login expiry, so a running reconciler is required to enforce the grant deadline.
 
+The SQL Server adapter is under development. Its live container test is enabled only in environments where
+`GRANTLAPSE_SQLSERVER_EULA=Y` indicates acceptance of the Microsoft SQL Server container license.
+CI uses the repository variable of the same name.
+The SQL Server engine remains outside the registered DatabaseServer schema pending live verification.
+
 ## Status
 
 The Java 21 modules and web tooling build in CI. Run `./mvnw verify` from the repository root.
