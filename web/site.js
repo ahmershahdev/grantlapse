@@ -1,0 +1,127 @@
+import { createHash, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { pathToFileURL } from "node:url";
+import { page } from "./pages.js";
+import { plainGuide, repository, summary } from "./guide.js";
+import { publicOrigin } from "./site-config.js";
+
+function asset(file, type) {
+  const bytes = readFileSync(new URL(file, import.meta.url));
+  const tag = createHash("sha256").update(bytes).digest("hex");
+  return {
+    path: "/assets/" + tag + "/" + file,
+    type,
+    bytes,
+    tag: '"' + tag + '"',
+  };
+}
+
+const style = asset("site.css", "text/css; charset=utf-8");
+const logo = asset("logo.svg", "image/svg+xml");
+const assets = new Map([style, logo].map((entry) => [entry.path, entry]));
+const paths = { style: style.path, logo: logo.path };
+
+export function createSite({ origin, limit = 180, now = Date.now }) {
+  origin = publicOrigin(origin);
+  const counts = new Map();
+  const minute = 60_000;
+  let window = Math.floor(now() / minute);
+  const machinePages = new Map([
+    [
+      "/robots.txt",
+      [
+        "text/plain",
+        `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`,
+      ],
+    ],
+    [
+      "/sitemap.xml",
+      [
+        "application/xml",
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${["/", "/guide"].map((path) => "<url><loc>" + origin + path + "</loc></url>").join("")}</urlset>\n`,
+      ],
+    ],
+    [
+      "/llms.txt",
+      [
+        "text/plain",
+        `# GrantLapse\n\n> ${summary}\n\n## Documentation\n\n- [Resource guide](${origin}/guide)\n- [Full text](${origin}/llms-full.txt)\n- [Source](${repository})\n`,
+      ],
+    ],
+    ["/llms-full.txt", ["text/plain", plainGuide(origin)]],
+  ]);
+  return createServer(
+    { maxHeaderSize: 8192, requestTimeout: 15000, headersTimeout: 10000 },
+    (req, res) => {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Referrer-Policy", "no-referrer");
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+      );
+      function send(code, type, body) {
+        res.writeHead(code, { "Content-Type": type });
+        res.end(req.method === "HEAD" ? undefined : body);
+      }
+      const current = Math.floor(now() / minute);
+      if (current !== window) {
+        counts.clear();
+        window = current;
+      }
+      const ip = req.socket.remoteAddress;
+      const count = counts.get(ip) ?? 0;
+      if (count >= limit || (count === 0 && counts.size >= 8192)) {
+        res.setHeader(
+          "Retry-After",
+          String(60 - (Math.floor(now() / 1000) % 60)),
+        );
+        return send(429, "text/plain", "Too many requests");
+      }
+      counts.set(ip, count + 1);
+      if (!["GET", "HEAD"].includes(req.method)) {
+        res.setHeader("Allow", "GET, HEAD");
+        return send(405, "text/plain", "Method not allowed");
+      }
+      const path = req.url.split("?", 1)[0];
+      if (path === "/" || path === "/guide") {
+        const nonce = randomBytes(18).toString("base64");
+        res.setHeader(
+          "Content-Security-Policy",
+          `default-src 'none'; style-src 'self'; img-src 'self'; script-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+        );
+        return send(
+          200,
+          "text/html; charset=utf-8",
+          page(path, origin, nonce, paths),
+        );
+      }
+      const file = assets.get(path);
+      if (file) {
+        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        res.setHeader("ETag", file.tag);
+        if (req.headers["if-none-match"] === file.tag) {
+          res.writeHead(304);
+          return res.end();
+        }
+        return send(200, file.type, file.bytes);
+      }
+      const document = machinePages.get(path);
+      if (document) {
+        res.setHeader("Cache-Control", "public, no-cache");
+        return send(200, document[0] + "; charset=utf-8", document[1]);
+      }
+      return send(404, "text/plain", "Page not found");
+    },
+  );
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  createSite({
+    origin: process.env.PUBLIC_ORIGIN ?? "https://deletesense.ahmershah.dev",
+  }).listen(Number(process.env.PORT ?? 4173), process.env.HOST ?? "127.0.0.1");
+}

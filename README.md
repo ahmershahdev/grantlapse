@@ -16,6 +16,11 @@ are a large product to run when all a team needs is access that ends.
 - A sweep finds and removes leftover users after an outage, and reports anything it cannot remove
 - One policy model for PostgreSQL, MySQL and SQL Server
 
+## Public guide
+
+Run `npm start` in `web/` to read the public guide at `http://127.0.0.1:4173`. Set `PUBLIC_ORIGIN` to configure
+the canonical HTTPS origin. The sitemap and crawler documents default to `https://deletesense.ahmershah.dev`.
+
 ## Status
 
 The Java 21 modules and web tooling build in CI. Run `./mvnw verify` from the repository root.
