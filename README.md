@@ -26,6 +26,9 @@ Install the namespaced `DatabaseServer`, `AccessPolicy` and `AccessRequest` sche
 `kubectl apply -f operator/src/main/resources/crd`. The API validates request durations, policy fields and immutable
 request specifications. Installing these definitions alone registers the resource types.
 
+The core state machine checks every transition between request phases. Denied, expired, revoked and failed requests
+are terminal.
+
 | Milestone | Target | Result |
 | --- | --- | --- |
 | M1 MVP: PostgreSQL grants that expire | 2027-06-06 | Request access with `kubectl`, approve it, and watch the user disappear on time. |

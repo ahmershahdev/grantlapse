@@ -9,7 +9,7 @@ Target: 2027-06-06. Request access with `kubectl`, approve it, and watch the use
 
 - [x] Maven multi-module skeleton with the wrapper, formatting, unit tests and CI
 - [x] `DatabaseServer`, `AccessPolicy` and `AccessRequest` resources with schema validation
-- [ ] State machine with a test for every allowed and rejected transition
+- [x] State machine with a test for every allowed and rejected transition
 - [ ] Create a PostgreSQL user with the policy role and deliver the password in a Secret
 - [ ] Expiry that ends sessions and drops the user
 - [ ] Startup sweep tested by stopping the operator through an expiry
