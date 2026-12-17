@@ -19,6 +19,11 @@ metadata: {name: reporting}
 spec: {engine: PostgreSQL, host: reporting-db, port: 5432, database: reports, adminSecretRef: db-admin}
 ---
 apiVersion: grantlapse.ahmershah.dev/v1alpha1
+kind: DatabaseServer
+metadata: {name: warehouse}
+spec: {engine: SQLServer, host: warehouse-db, port: 1433, database: reports, adminSecretRef: db-admin}
+---
+apiVersion: grantlapse.ahmershah.dev/v1alpha1
 kind: AccessPolicy
 metadata: {name: reader}
 spec:

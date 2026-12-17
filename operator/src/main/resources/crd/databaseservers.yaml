@@ -25,7 +25,7 @@ spec:
                 - rule: self == oldSelf
                   message: Submit a new resource to change the specification.
               properties:
-                engine: {type: string, enum: [PostgreSQL, MySQL]}
+                engine: {type: string, enum: [PostgreSQL, MySQL, SQLServer]}
                 host: {type: string, maxLength: 253, pattern: '^[a-zA-Z0-9]([.a-zA-Z0-9-]*[a-zA-Z0-9])?$'}
                 port: {type: integer, minimum: 1, maximum: 65535}
                 database: {type: string, minLength: 1, maxLength: 63, pattern: '^[a-zA-Z0-9_-]+$'}

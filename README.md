@@ -36,11 +36,14 @@ minute-level native login expiry, so a running reconciler is required to enforce
 Dependent views, routines, triggers and events are checked before dropping a MySQL account. If ownership
 blocks removal, the login remains disabled, the objects remain intact and the reconciler reports the condition.
 
-The SQL Server adapter is under development. Its live container test is enabled only in environments where
+## SQL Server access
+
+Register engine `SQLServer` with a TLS-verified SQL Server endpoint and a predefined database role.
+The operator creates a login and a mapped database user, disables the login and ends sessions before removal.
+SQL Server has no minute-level native login expiry. A running reconciler is required to enforce the deadline.
+Its live container test is enabled only in environments where
 `GRANTLAPSE_SQLSERVER_EULA=Y` indicates acceptance of the Microsoft SQL Server container license.
 CI uses the repository variable of the same name.
-The operator prepares SQL Server connections with certificate validation and a pinned server UID. The
-SQL Server engine remains outside the registered DatabaseServer schema pending live verification.
 The same container-backed grant contract runs against PostgreSQL and MySQL on every Maven verification.
 The SQL Server fixture uses that contract when the license opt-in is set.
 CI also checks PostgreSQL 18 and 19 and MySQL 9.7 using the engine fixtures. With the SQL Server opt-in,
