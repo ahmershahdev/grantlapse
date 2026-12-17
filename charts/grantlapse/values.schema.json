@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
   "type": "object",
-  "required": ["operator", "tls"],
+  "required": ["operator", "tls", "web"],
   "additionalProperties": false,
   "properties": {
     "operator": {
@@ -20,6 +20,31 @@
     "tls": {
       "type": "object", "additionalProperties": false,
       "properties": {"existingSecret": {"type": "string"}, "caBundle": {"type": "string"}}
+    },
+    "web": {
+      "type": "object", "additionalProperties": false,
+      "required": ["enabled", "image", "pullPolicy", "origin", "resources", "ingress"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "image": {"type": "string", "minLength": 1},
+        "pullPolicy": {"enum": ["Always", "IfNotPresent", "Never"]},
+        "origin": {"type": "string", "pattern": "^https://[^/]+$"},
+        "oidcAuthority": {"type": "string", "pattern": "^$|^https://[^/]+"},
+        "oidcClientId": {"type": "string"},
+        "peerLimit": {"type": "integer", "minimum": 1},
+        "totalLimit": {"type": "integer", "minimum": 1},
+        "resources": {"type": "object"},
+        "ingress": {
+          "type": "object", "additionalProperties": false,
+          "required": ["enabled", "host"],
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "className": {"type": "string"},
+            "host": {"type": "string", "minLength": 1},
+            "tlsSecret": {"type": "string"}
+          }
+        }
+      }
     }
   }
 }

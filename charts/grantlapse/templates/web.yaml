@@ -1,0 +1,86 @@
+{{- if .Values.web.enabled }}
+{{- if ne (empty .Values.web.oidcAuthority) (empty .Values.web.oidcClientId) }}
+{{- fail "Configure both web.oidcAuthority and web.oidcClientId" }}
+{{- end }}
+{{- if and .Values.web.oidcClientId (ne .Values.web.oidcClientId .Values.operator.audience) }}
+{{- fail "OIDC client ID must match operator.audience" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: {{ .Release.Name }}-web}
+  template:
+    metadata:
+      labels: {app: {{ .Release.Name }}-web}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: web
+          image: {{ .Values.web.image | quote }}
+          imagePullPolicy: {{ .Values.web.pullPolicy }}
+          ports: [{name: http, containerPort: 4173}]
+          env:
+            - {name: PUBLIC_ORIGIN, value: {{ .Values.web.origin | quote }}}
+            - {name: OIDC_AUTHORITY, value: {{ .Values.web.oidcAuthority | quote }}}
+            - {name: OIDC_CLIENT_ID, value: {{ .Values.web.oidcClientId | quote }}}
+            - {name: PUBLIC_RATE_LIMIT_PEER, value: {{ .Values.web.peerLimit | quote }}}
+            - {name: PUBLIC_RATE_LIMIT_TOTAL, value: {{ .Values.web.totalLimit | quote }}}
+            - {name: OPERATOR_ORIGIN, value: "https://{{ .Release.Name }}-operator.{{ .Release.Namespace }}.svc"}
+            - {name: NODE_EXTRA_CA_CERTS, value: /tls/ca.crt}
+          readinessProbe: {httpGet: {path: /health, port: http}}
+          livenessProbe: {httpGet: {path: /health, port: http}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources: {{ toYaml .Values.web.resources | nindent 12 }}
+          volumeMounts: [{name: ca, mountPath: /tls, readOnly: true}]
+      volumes:
+        - name: ca
+          secret:
+            secretName: {{ .Values.tls.existingSecret | default (printf "%s-operator-tls" .Release.Name) }}
+            items: [{key: ca.crt, path: ca.crt}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-web
+spec:
+  selector: {app: {{ .Release.Name }}-web}
+  ports: [{name: http, port: 80, targetPort: http}]
+{{- if .Values.web.ingress.enabled }}
+{{- if ne .Values.web.origin (printf "https://%s" .Values.web.ingress.host) }}
+{{- fail "Web origin must match the HTTPS ingress host" }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-web
+spec:
+  {{- with .Values.web.ingress.className }}
+  ingressClassName: {{ . | quote }}
+  {{- end }}
+  tls:
+    - hosts: [{{ .Values.web.ingress.host | quote }}]
+      secretName: {{ required "Ingress requires an existing TLS Secret" .Values.web.ingress.tlsSecret | quote }}
+  rules:
+    - host: {{ .Values.web.ingress.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Release.Name }}-web
+                port: {name: http}
+{{- end }}
+{{- end }}

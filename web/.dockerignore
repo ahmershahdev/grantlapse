@@ -1,0 +1,15 @@
+*
+!package.json
+!site.js
+!pages.js
+!guide.js
+!site-config.js
+!dashboard-server.js
+!logo.svg
+!site.css
+!network.js
+!worker.js
+!dist/
+!dist/dashboard/
+!dist/dashboard/browser/
+!dist/dashboard/browser/**

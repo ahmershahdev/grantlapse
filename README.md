@@ -90,10 +90,9 @@ CI checks its 2022 and 2025 container images.
 
 ## Status
 
-The [Helm chart](charts/grantlapse) packages the namespaced operator, CRDs, HTTPS webhook and RBAC.
-For a local installation, build the operator image and load it into a disposable kind cluster, then install with
-`helm upgrade --install grantlapse charts/grantlapse -n grantlapse --create-namespace --set operator.image=IMAGE`.
-See the [chart instructions](charts/grantlapse/README.md) for TLS, configuration and safe removal.
+The [Helm chart](charts/grantlapse) packages the namespaced operator, Angular dashboard, CRDs, HTTPS webhook and RBAC.
+See the [chart instructions](charts/grantlapse/README.md) for installation, OIDC, TLS, configuration and safe removal.
+Versioned chart packages and signed images are built by the [publishing workflow](.github/workflows/publish.yml).
 
 The Java 21 modules and web tooling build in CI. Run `./mvnw verify` from the repository root.
 In `web/`, run `npm ci`, `npm run lint` and `npm test`.
