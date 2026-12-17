@@ -1,0 +1,140 @@
+import http.client
+import json
+import re
+import ssl
+import subprocess
+
+from lifecycle_fixture import ROOT, run, stop, wait_for
+
+
+def exercise_decisions(kube, namespace, certificate):
+    rbac_name = "grantlapse-" + namespace
+    operator = namespace + ":grantlapse-operator"
+    role = json.loads(
+        run(
+            *kube,
+            "create",
+            "--dry-run=client",
+            "-o",
+            "json",
+            "-f",
+            str(ROOT / "operator/src/main/resources/rbac/decision-authenticator.yaml"),
+        )
+    )
+    role["metadata"]["name"] = rbac_name
+    run(*kube, "create", "-f", "-", data=json.dumps(role))
+    forward = None
+    try:
+        run(
+            *kube,
+            "create",
+            "clusterrolebinding",
+            rbac_name,
+            "--clusterrole",
+            rbac_name,
+            "--serviceaccount",
+            operator,
+        )
+        run(
+            *kube,
+            "create",
+            "role",
+            "policy-reader",
+            "--resource=accesspolicies.grantlapse.ahmershah.dev",
+            "--verb=get",
+        )
+        run(
+            *kube,
+            "create",
+            "rolebinding",
+            "policy-reader",
+            "--role=policy-reader",
+            "--serviceaccount",
+            operator,
+        )
+        tokens = {}
+        accounts = {}
+        for name in ["analyst", "manager", "outsider"]:
+            run(*kube, "create", "serviceaccount", name)
+            accounts[name] = f"system:serviceaccount:{namespace}:{name}"
+            tokens[name] = run(
+                *kube, "create", "token", name, "--audience=grantlapse.ahmershah.dev", "--duration=10m"
+            )
+        run(
+            *kube,
+            "create",
+            "rolebinding",
+            "analyst",
+            "--role=requester",
+            "--serviceaccount",
+            namespace + ":analyst",
+        )
+        policy = {
+            "apiVersion": "grantlapse.ahmershah.dev/v1alpha1",
+            "kind": "AccessPolicy",
+            "metadata": {"name": "reports"},
+            "spec": {
+                "serverRef": "reports",
+                "role": "reader",
+                "maxDurationMinutes": 5,
+                "requesters": [accounts["analyst"]],
+                "approvers": [accounts["analyst"], accounts["manager"]],
+            },
+        }
+        run(*kube, "create", "-f", "-", data=json.dumps(policy))
+        request = {
+            "apiVersion": policy["apiVersion"],
+            "kind": "AccessRequest",
+            "metadata": {"name": "decision"},
+            "spec": {"policyRef": "reports", "durationMinutes": 1, "reason": "Integration test"},
+        }
+        run(*kube, "--as=" + accounts["analyst"], "create", "-f", "-", data=json.dumps(request))
+
+        def stored():
+            return json.loads(run(*kube, "get", "accessrequest", "decision", "-o", "json"))
+
+        wait_for(lambda: stored().get("status", {}).get("phase") == "Requested")
+        forward = subprocess.Popen(
+            [*kube, "port-forward", "--address=127.0.0.1", "service/grantlapse", ":443"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        line = forward.stdout.readline()
+        port = int(re.search(r"127\.0\.0\.1:(\d+)", line).group(1))
+        trust = ssl.create_default_context(cafile=str(certificate))
+
+        def post(token, action, metadata):
+            conn = http.client.HTTPSConnection("127.0.0.1", port, context=trust, timeout=10)
+            try:
+                data = json.dumps(
+                    {"uid": metadata["uid"], "resourceVersion": metadata["resourceVersion"], "action": action}
+                )
+                conn.request(
+                    "POST",
+                    "/v1/requests/decision/decision",
+                    data,
+                    {"Content-Type": "application/json", "Authorization": "Bearer " + token},
+                )
+                return conn.getresponse().status
+            finally:
+                conn.close()
+
+        initial = stored()["metadata"]
+        wrong = run(*kube, "create", "token", "analyst", "--audience=unrelated-service", "--duration=10m")
+        assert post(wrong, "confirm", initial) == 401
+        assert post(tokens["manager"], "approve", initial) == 409
+        assert post(tokens["outsider"], "confirm", initial) == 403
+        assert post(tokens["analyst"], "confirm", initial) == 204
+        confirmed = stored()["metadata"]
+        assert post(tokens["analyst"], "approve", confirmed) == 403
+        assert post(tokens["outsider"], "approve", confirmed) == 403
+        assert post(tokens["manager"], "deny", initial) == 409
+        assert post(tokens["manager"], "deny", confirmed) == 204
+        assert stored()["status"]["phase"] == "Denied"
+    finally:
+        stop(forward)
+        for kind in ["clusterrolebinding", "clusterrole"]:
+            subprocess.run(
+                [*kube, "delete", kind, rbac_name, "--ignore-not-found"], check=False, capture_output=True
+            )

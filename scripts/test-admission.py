@@ -6,6 +6,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
+from decision_fixture import exercise_decisions
 from lifecycle_fixture import ROOT, run
 
 
@@ -54,7 +55,7 @@ def exercise(cluster, folder):
                 "-subj",
                 f"/CN={host}",
                 "-addext",
-                f"subjectAltName=DNS:{host}",
+                f"subjectAltName=DNS:{host},IP:127.0.0.1",
                 "-keyout",
                 str(key),
                 "-out",
@@ -157,6 +158,7 @@ def exercise(cluster, folder):
                 check=False,
             )
             assert edit.returncode and "immutable" in edit.stderr
+            exercise_decisions(kube, namespace, crt)
     finally:
         subprocess.run(
             [
@@ -186,4 +188,4 @@ def exercise(cluster, folder):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as workspace:
         exercise(sys.argv[1], Path(workspace))
-    print("Verified the requester stamp through Kubernetes admission.")
+    print("Verified requester identity and policy decisions through Kubernetes and HTTPS.")
