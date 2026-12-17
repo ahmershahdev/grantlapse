@@ -2,6 +2,7 @@ import {
   emergency,
   example,
   lifecycle,
+  maintainer,
   repository,
   resources,
   summary,
@@ -28,11 +29,21 @@ ${resources.map(([kind, title, body]) => `<section><p class="eyebrow">${kind}</p
 <pre tabindex="0" aria-label="Example AccessRequest YAML"><code>${example}</code></pre></section>
 <p><a href="${repository}/blob/main/docs/roadmap.md">View the project roadmap ↗</a></p></div>`;
 
+const notFound = `<section class="state-page">
+<div class="state-mark" aria-hidden="true">404<span></span></div>
+<h1>Page <em>not found.</em></h1>
+<p class="lede">This address does not lead to a page on GrantLapse. Return to the project overview or open the resource guide.</p>
+<div class="state-actions"><a class="cta" href="/">Return home <span aria-hidden="true">↗</span></a><a href="/guide">Resource guide</a></div>
+</section>`;
+
 export function page(path, origin, nonce, assets) {
   const isGuide = path === "/guide";
-  const title = isGuide
-    ? "Resource guide · GrantLapse"
-    : "GrantLapse · Temporary database access";
+  const isPublic = path === "/" || isGuide;
+  const title = !isPublic
+    ? "Page not found · GrantLapse"
+    : isGuide
+      ? "Resource guide · GrantLapse"
+      : "GrantLapse · Temporary database access";
   const canonical = origin + path;
   const schema = [
     {
@@ -46,6 +57,12 @@ export function page(path, origin, nonce, assets) {
       name: "GrantLapse",
       codeRepository: repository,
       description: summary,
+      maintainer: {
+        "@type": "Person",
+        name: maintainer.name,
+        url: maintainer.website,
+        email: maintainer.email,
+      },
     },
   ];
   if (isGuide)
@@ -62,13 +79,12 @@ export function page(path, origin, nonce, assets) {
       ],
     });
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title><meta name="description" content="${summary}"><meta name="theme-color" content="#153e36">
-<link rel="canonical" href="${canonical}"><meta property="og:title" content="${title}"><meta property="og:description" content="${summary}">
-<meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><link rel="icon" href="${assets.logo}">
-<link rel="stylesheet" href="${assets.style}"><script type="application/ld+json" nonce="${nonce}">${JSON.stringify({ "@context": "https://schema.org", "@graph": schema })}</script>
+<title>${title}</title><meta name="theme-color" content="#153e36">
+${isPublic ? `<meta name="description" content="${summary}"><link rel="canonical" href="${canonical}"><meta property="og:title" content="${title}"><meta property="og:description" content="${summary}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><script type="application/ld+json" nonce="${nonce}">${JSON.stringify({ "@context": "https://schema.org", "@graph": schema })}</script>` : '<meta name="robots" content="noindex, follow">'}
+<link rel="icon" type="image/svg+xml" href="${assets.logo}"><link rel="stylesheet" href="${assets.style}">
 </head><body><a class="skip" href="#content">Skip to content</a><header><div class="wrap bar">
 <a class="brand" href="/"><img src="${assets.logo}" alt="" width="34" height="34">GrantLapse</a>
 <nav aria-label="Main"><a href="/guide"${isGuide ? ' aria-current="page"' : ""}>Guide</a><a href="${repository}">GitHub ↗</a></nav></div></header>
-<main class="wrap" id="content">${isGuide ? guide : home}</main>
-<footer><div class="wrap bar"><span>GrantLapse</span><span>Open source · Apache 2.0</span></div></footer></body></html>`;
+<main class="wrap" id="content">${isPublic ? (isGuide ? guide : home) : notFound}</main>
+<footer><div class="wrap bar"><span>GrantLapse · Apache 2.0</span><div class="maintainer"><span>Maintained by <a href="${maintainer.website}">${maintainer.name}</a></span><a href="mailto:${maintainer.email}">${maintainer.email}</a></div></div></footer></body></html>`;
 }

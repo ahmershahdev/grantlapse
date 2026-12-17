@@ -1,4 +1,9 @@
 export const repository = "https://github.com/ahmershahdev/grantlapse";
+export const maintainer = {
+  name: "Ahmer Shah",
+  website: "https://ahmershah.dev",
+  email: "support@ahmershah.dev",
+};
 export const summary =
   "Request, approve and automatically remove temporary PostgreSQL and MySQL access with GrantLapse, an open-source Kubernetes operator.";
 export const resources = [
@@ -44,5 +49,5 @@ spec:
   reason: Verify the quarterly report`;
 
 export function plainGuide(origin) {
-  return `# GrantLapse\n\n> ${summary}\n\n${resources.map(([kind, , body]) => "## " + kind + "\n\n" + body).join("\n\n")}\n\n## Request lifecycle\n\n${lifecycle.map(([title, body]) => title + " ? " + body).join("\n\n")}\n\n${emergency}\n\n## Request example\n\n\`\`\`yaml\n${example}\n\`\`\`\n\nResource guide: ${origin}/guide\nSource: ${repository}\n`;
+  return `# GrantLapse\n\n> ${summary}\n\n${resources.map(([kind, , body]) => "## " + kind + "\n\n" + body).join("\n\n")}\n\n## Request lifecycle\n\n${lifecycle.map(([title, body]) => title + " ? " + body).join("\n\n")}\n\n${emergency}\n\n## Request example\n\n\`\`\`yaml\n${example}\n\`\`\`\n\nResource guide: ${origin}/guide\nSource: ${repository}\nMaintainer: ${maintainer.name} ? ${maintainer.website}\nContact: ${maintainer.email}\n`;
 }

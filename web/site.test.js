@@ -85,6 +85,32 @@ test("public assets are immutable and support conditional requests", async (t) =
   assert.equal((await get("/assets/missing/site.css")).status, 404);
 });
 
+test("unknown pages are branded 404s with no indexing or reflected path", async (t) => {
+  const get = await fixture(t);
+  const result = await get("/missing/%3Cscript%3E");
+  const html = await result.text();
+  assert.equal(result.status, 404);
+  assert.match(result.headers.get("Content-Type"), /^text\/html/);
+  assert.equal(result.headers.get("Cache-Control"), "no-store");
+  assert.match(result.headers.get("X-Robots-Tag"), /noindex/);
+  assert.ok(html.includes("Page not found"));
+  assert.ok(html.includes('href="/"'));
+  assert.ok(!html.includes("%3Cscript%3E"));
+  assert.ok(!html.includes('rel="canonical"'));
+});
+
+test("maintainer website and email are published on the public pages", async (t) => {
+  const get = await fixture(t);
+  const html = await (await get("/")).text();
+  assert.ok(html.includes('href="https://ahmershah.dev"'));
+  assert.ok(html.includes('href="mailto:support@ahmershah.dev"'));
+  assert.ok(
+    (await (await get("/llms-full.txt")).text()).includes(
+      "support@ahmershah.dev",
+    ),
+  );
+});
+
 test("crawler documents share the configured public origin", async (t) => {
   const get = await fixture(t);
   for (const route of [

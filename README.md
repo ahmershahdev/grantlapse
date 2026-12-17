@@ -127,6 +127,10 @@ Proxying or recording queries, permanent accounts, creating database servers, se
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Report security problems as described in [SECURITY.md](SECURITY.md).
 
+## Maintainer
+
+[Ahmer Shah](https://ahmershah.dev) ? [support@ahmershah.dev](mailto:support@ahmershah.dev)
+
 ## License
 
 [Apache-2.0](LICENSE).

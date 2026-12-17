@@ -290,6 +290,43 @@ footer {
   font-size: 0.85rem;
   color: #536456;
 }
+.maintainer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.3rem;
+  align-items: center;
+}
+.state-page {
+  min-height: clamp(26rem, 65vh, 44rem);
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  max-width: 54rem;
+  margin-inline: auto;
+}
+.state-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  font:
+    500 1rem/1 ui-monospace,
+    monospace;
+  letter-spacing: 0.12em;
+  margin-bottom: 2rem;
+  color: #396249;
+}
+.state-mark span {
+  display: block;
+  width: 3rem;
+  height: 0.2rem;
+  background: #396249;
+}
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.4rem;
+}
 .guide {
   max-width: 48rem;
   margin: auto;
