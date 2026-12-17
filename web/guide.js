@@ -5,12 +5,12 @@ export const maintainer = {
   email: "support@ahmershah.dev",
 };
 export const summary =
-  "Request, approve and automatically remove temporary PostgreSQL and MySQL access with GrantLapse, an open-source Kubernetes operator.";
+  "Request, approve and automatically remove temporary PostgreSQL, MySQL and SQL Server access with GrantLapse, an open-source Kubernetes operator.";
 export const resources = [
   [
     "DatabaseServer",
     "Where access lives",
-    "Identifies the PostgreSQL or MySQL endpoint. The administrator credential is referenced by the name of a Secret in the same namespace.",
+    "Identifies a PostgreSQL, MySQL or SQL Server endpoint. The administrator credential is referenced by the name of a Secret in the same namespace.",
   ],
   [
     "AccessPolicy",
