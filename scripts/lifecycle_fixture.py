@@ -6,9 +6,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(*args, data=None, env=None):
+def run(*args, data=None, env=None, timeout=90):
     return subprocess.run(
-        args, input=data, capture_output=True, text=True, check=True, timeout=90, env=env
+        args, input=data, capture_output=True, text=True, check=True, timeout=timeout, env=env
     ).stdout.strip()
 
 
