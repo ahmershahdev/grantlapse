@@ -1,0 +1,133 @@
+<header>
+  <a class="brand" href="/"><img src="logo.svg" alt="" /> GrantLapse</a>
+  @if (data(); as dashboard) {
+  <div class="account">
+    <span>{{ dashboard.username }}</span
+    ><button class="secondary" (click)="signOut()">Sign out</button>
+  </div>
+  }
+</header>
+<main>
+  @if (!ready()) {
+  <p role="status">Connecting you to GrantLapse…</p>
+  } @else if (!data()) {
+  <section class="welcome">
+    <p class="eyebrow">Access workspace</p>
+    <h1>Access that <em>ends.</em></h1>
+    <p>
+      Sign in to request temporary database access, review requests and manage
+      active grants.
+    </p>
+    @if (configured()) {
+    <button (click)="signIn()">
+      Sign in securely <span aria-hidden="true">↗</span>
+    </button>
+    } @else {
+    <p class="notice">
+      An identity provider has not been configured for this installation.
+    </p>
+    }
+  </section>
+  } @else {
+  <div class="intro">
+    <div>
+      <p class="eyebrow">Access workspace</p>
+      <h1>Manage your <em>access.</em></h1>
+    </div>
+    <button class="secondary" (click)="refresh()" [disabled]="busy()">
+      Refresh
+    </button>
+  </div>
+  @if (data()!.policies.length) {
+  <section class="panel">
+    <h2>Request access</h2>
+    <form (ngSubmit)="submit()">
+      <div class="fields">
+        <label
+          >Access policy<select name="policy" [(ngModel)]="policy" required>
+            <option value="" disabled>Select a policy</option>
+            @for (p of data()!.policies; track p.name) {
+            <option [value]="p.name">{{ p.name }} · {{ p.role }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Duration (minutes)<input
+            name="duration"
+            type="number"
+            [(ngModel)]="duration"
+            [max]="maxDuration"
+            min="1"
+            required
+            placeholder="15"
+          /><small>Policy maximum {{ maxDuration }} minutes</small></label
+        >
+      </div>
+      <label
+        >Reason<textarea
+          name="reason"
+          [(ngModel)]="reason"
+          maxlength="512"
+          required
+          placeholder="Describe the task that requires access"
+          rows="3"
+        ></textarea>
+      </label>
+      <div class="form-end">
+        <label class="check"
+          ><input type="checkbox" name="emergency" [(ngModel)]="emergency" />
+          Emergency access</label
+        ><button
+          [disabled]="busy() || !policy || !reason.trim() || duration < 1 || duration > maxDuration"
+          type="submit"
+        >
+          Request access
+        </button>
+      </div>
+    </form>
+  </section>
+  } @for (section of sections(); track section.name) {
+  <section class="panel">
+    <h2>{{ section.name }}</h2>
+    @if (!section.requests.length) {
+    <p class="muted">Your requests will appear here.</p>
+    } @for (request of section.requests; track request.uid) {
+    <article class="request">
+      <div>
+        <h3>{{ request.policy }}</h3>
+        <p>{{ request.reason }}</p>
+        <small
+          >@if (request.requester !== data()!.username) { {{ request.requester
+          }} · } {{ request.durationMinutes }} min requested@if
+          (request.emergency) { · Emergency }</small
+        >
+      </div>
+      <div class="status">
+        <span>{{ request.phase }}</span><small>{{ remaining(request) }}</small>
+      </div>
+      @if (request.credentialSecret) {
+      <p class="credential">
+        Credential Secret <code>{{ request.credentialSecret }}</code>
+      </p>
+      }
+      <div class="actions">
+        @for (action of request.actions; track action) {
+        <button
+          [class.secondary]="action !== 'approve'"
+          [disabled]="busy()"
+          (click)="decide(request, action)"
+        >
+          {{ action }}
+        </button>
+        }
+      </div>
+    </article>
+    }
+  </section>
+  } }
+  <p class="notice" role="status" aria-live="polite">{{ message() }}</p>
+</main>
+<footer>
+  <span>GrantLapse · Apache 2.0</span
+  ><a href="mailto:support@ahmershah.dev">Support</a>
+</footer>
