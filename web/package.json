@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node site.js",
     "build:dashboard": "ng build dashboard",
+    "build:worker": "npm run build:dashboard && node cloudflare-build.mjs",
     "lint": "prettier --check .",
     "test": "node --test",
     "test:browser": "node --test e2e/*.spec.js"

@@ -54,6 +54,8 @@ export function createSite({
   totalLimit = 1200,
   now = () => performance.timeOrigin + performance.now(),
   dashboard = {},
+  peerAddress = (request) => request.socket.remoteAddress,
+  serverOptions,
 } = {}) {
   if (
     !Number.isSafeInteger(limit) ||
@@ -100,7 +102,11 @@ export function createSite({
     ]),
   );
   return createServer(
-    { maxHeaderSize: 8192, requestTimeout: 15000, headersTimeout: 10000 },
+    serverOptions ?? {
+      maxHeaderSize: 8192,
+      requestTimeout: 15000,
+      headersTimeout: 10000,
+    },
     (req, res) => {
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Referrer-Policy", "no-referrer");
@@ -153,7 +159,7 @@ export function createSite({
         total = 0;
         window = current;
       }
-      const ip = req.socket.remoteAddress;
+      const ip = peerAddress(req);
       const count = counts.get(ip) ?? 0;
       if (
         total >= totalLimit ||
