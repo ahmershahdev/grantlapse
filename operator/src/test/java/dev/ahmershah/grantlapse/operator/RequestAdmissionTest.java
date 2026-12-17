@@ -73,4 +73,105 @@ class RequestAdmissionTest {
     assertFalse(
         review("CREATE", "system:anonymous", "analyst", "unused").get("allowed").asBoolean());
   }
+
+  @Test
+  void rejectsMalformedReviewsAndProtectsCleanupMetadata() {
+    var admission = new RequestAdmission(json, java.util.Optional.of("operator"));
+    var spec = new RequestAdmission.SubmittedSpec("alice");
+    var plain = new RequestAdmission.Document(spec, null);
+    var finalizer =
+        new RequestAdmission.Document(
+            spec,
+            new RequestAdmission.Metadata(
+                java.util.List.of("grantlapse.ahmershah.dev/remove-access"), null));
+    var owner =
+        new RequestAdmission.Document(
+            spec, new RequestAdmission.Metadata(null, java.util.List.of(Map.of("uid", "fixture"))));
+    var valid = request("CREATE", "alice", plain, null);
+    assertThrows(jakarta.ws.rs.BadRequestException.class, () -> admission.admit(null));
+    assertThrows(
+        jakarta.ws.rs.BadRequestException.class,
+        () -> admission.admit(new RequestAdmission.Review("wrong", "AdmissionReview", valid)));
+    assertThrows(
+        jakarta.ws.rs.BadRequestException.class,
+        () -> admission.admit(new RequestAdmission.Review("admission.k8s.io/v1", "wrong", valid)));
+    assertThrows(
+        jakarta.ws.rs.BadRequestException.class,
+        () ->
+            admission.admit(
+                new RequestAdmission.Review("admission.k8s.io/v1", "AdmissionReview", null)));
+    assertThrows(
+        jakarta.ws.rs.BadRequestException.class,
+        () ->
+            admission.admit(
+                new RequestAdmission.Review(
+                    "admission.k8s.io/v1",
+                    "AdmissionReview",
+                    new RequestAdmission.Request(
+                        null,
+                        "test",
+                        valid.resource(),
+                        null,
+                        "CREATE",
+                        valid.userInfo(),
+                        plain,
+                        null))));
+    var invalid =
+        java.util.List.of(
+            new RequestAdmission.Request(
+                "uid",
+                "test",
+                new RequestAdmission.Resource("other", "v1alpha1", "accessrequests"),
+                null,
+                "CREATE",
+                valid.userInfo(),
+                plain,
+                null),
+            new RequestAdmission.Request(
+                "uid", "test", valid.resource(), "status", "CREATE", valid.userInfo(), plain, null),
+            new RequestAdmission.Request(
+                "uid", "test", valid.resource(), "", "CREATE", valid.userInfo(), finalizer, null),
+            request("CREATE", "alice", null, null),
+            request("CREATE", "alice", new RequestAdmission.Document(null, null), null),
+            request("CREATE", null, plain, null),
+            request("CREATE", " ", plain, null),
+            request("CREATE", "alice", owner, null),
+            request("DELETE", "alice", plain, plain),
+            request("UPDATE", "alice", plain, null),
+            request("UPDATE", "alice", plain, new RequestAdmission.Document(null, null)),
+            request("UPDATE", "alice", owner, plain),
+            request("UPDATE", "alice", finalizer, plain),
+            request("UPDATE", "alice", plain, finalizer));
+    for (var denied : invalid) assertFalse(allowed(admission, denied));
+    assertTrue(allowed(admission, valid));
+    assertTrue(allowed(admission, request("UPDATE", "operator", finalizer, plain)));
+    assertTrue(allowed(admission, request("UPDATE", "operator", plain, finalizer)));
+  }
+
+  private static RequestAdmission.Request request(
+      String operation,
+      String actor,
+      RequestAdmission.Document next,
+      RequestAdmission.Document previous) {
+    return new RequestAdmission.Request(
+        "uid",
+        "test",
+        new RequestAdmission.Resource("grantlapse.ahmershah.dev", "v1alpha1", "accessrequests"),
+        null,
+        operation,
+        actor == null ? null : new RequestAdmission.User(actor),
+        next,
+        previous);
+  }
+
+  private boolean allowed(RequestAdmission admission, RequestAdmission.Request request) {
+    return Boolean.TRUE.equals(
+        ((Map<?, ?>)
+                admission
+                    .admit(
+                        new RequestAdmission.Review(
+                            "admission.k8s.io/v1", "AdmissionReview", request))
+                    .get("response"))
+            .get("allowed"));
+  }
 }
