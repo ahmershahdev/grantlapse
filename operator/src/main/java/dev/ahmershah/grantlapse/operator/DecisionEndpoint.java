@@ -98,6 +98,9 @@ public class DecisionEndpoint {
                 || !policy.getMetadata().getResourceVersion().equals(status.policyVersion())))) {
       throw new ClientErrorException("Reload the confirmed, pending request", 409);
     }
+    if (confirm && Boolean.TRUE.equals(spec.emergency())) {
+      EmergencyNotice.publish(client, request);
+    }
     var phase =
         confirm
             ? Phase.Requested

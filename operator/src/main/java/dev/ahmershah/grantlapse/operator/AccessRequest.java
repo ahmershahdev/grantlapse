@@ -11,7 +11,12 @@ import java.time.Instant;
 @Version("v1alpha1")
 public class AccessRequest extends CustomResource<AccessRequest.Spec, AccessRequest.Status>
     implements Namespaced {
-  public record Spec(String policyRef, int durationMinutes, String reason, String requester) {}
+  public record Spec(
+      String policyRef, int durationMinutes, String reason, String requester, Boolean emergency) {
+    public Spec(String policyRef, int durationMinutes, String reason, String requester) {
+      this(policyRef, durationMinutes, reason, requester, null);
+    }
+  }
 
   public record Status(
       String phase,

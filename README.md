@@ -67,6 +67,11 @@ The requester, a current policy approver, or a member of the configured `GRANTLA
 `revoke` before expiry. The operator records the authenticated actor and time, disables the login, terminates its
 sessions and removes the credential. An outstanding `status.credentialSecretRef` indicates cleanup is pending.
 
+Set `spec.emergency` to `true` and supply the incident reason when requesting urgent access. After the requester
+confirms, the operator publishes a namespaced Warning Event with reason `EmergencyAccessRequested`. Approvers can
+watch these Events and read the reason on the AccessRequest. Emergency requests use the same approval rules and
+expiry as ordinary access. Grant the operator `create` and `get` on `events.events.k8s.io` in its namespace.
+
 To exercise the lifecycle, use a disposable kind cluster and run `python scripts/test-lifecycle.py kind-NAME --restart`
 after building. The test provisions a TLS-enabled PostgreSQL container, opens a session using the request Secret,
 stops the operator through expiry, and verifies that restart disconnects the session and removes the role and Secret.
