@@ -4,7 +4,7 @@
 
 Base URL: https://grantlapse.ahmershah.dev/
 
-GrantLapse v0.1.0 is a public preview. Managing real access requires a configured Kubernetes operator, database endpoints and an identity provider.
+GrantLapse v1.0.0 is the stable release. Managing real access requires a configured Kubernetes operator, database endpoints and an identity provider.
 
 ## Documentation
 
@@ -16,6 +16,7 @@ GrantLapse v0.1.0 is a public preview. Managing real access requires a configure
 - [Architecture](https://raw.githubusercontent.com/wiki/ahmershahdev/grantlapse/Architecture-and-data-model.md): Resource model, grant state machine and audit database ERD.
 - [Audit and notifications](https://raw.githubusercontent.com/wiki/ahmershahdev/grantlapse/Audit-and-notifications.md): Ledger, filters, delivery settings and metrics.
 - [Security model](https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/threat-model.md): Trust boundaries and executable abuse checks.
+- [Three-engine demo](https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/demo.md): Five independent clients exercise the combined deployment.
 - [Database administrator permissions](https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/database-permissions.md): Tested dedicated-account privileges for each engine.
 
 ## Optional
@@ -23,6 +24,6 @@ GrantLapse v0.1.0 is a public preview. Managing real access requires a configure
 - [Artifact Hub Helm chart](https://artifacthub.io/packages/helm/grantlapse/grantlapse): Signed OCI package and verified publisher.
 - [Artifact Hub OLM operator](https://artifacthub.io/packages/olm/grantlapse-olm/grantlapse): Verified publisher and bundle metadata.
 - [OLM bundle](https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/olm/README.md): Own-namespace operator installation.
-- [Preview release](https://github.com/ahmershahdev/grantlapse/releases/tag/v0.1.0): Signed images, Helm chart, archives and checksums.
-- [Roadmap](https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/roadmap.md): Implemented milestones and future v1.0 work.
+- [Stable release](https://github.com/ahmershahdev/grantlapse/releases/tag/v1.0.0): Signed images, Helm chart, archives and checksums.
+- [Roadmap](https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/roadmap.md): Implemented milestones and release status.
 - [Contributing](https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/CONTRIBUTING.md): Build, testing and contribution workflow.

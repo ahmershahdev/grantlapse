@@ -61,4 +61,4 @@ Target: 2027-08-01. Someone else can install it from Artifact Hub.
 - [x] kind demo with all three databases
 - [x] Signed Helm listing and verified publisher on Artifact Hub
 - [x] OLM listing on Artifact Hub
-- [ ] v1.0.0 release
+- [x] v1.0.0 release
