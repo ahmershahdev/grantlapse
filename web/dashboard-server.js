@@ -4,6 +4,8 @@ import { readFileSync, readdirSync } from "node:fs";
 const directory = new URL("./dist/dashboard/browser/", import.meta.url);
 const routes = [
   ["GET", /^\/v1\/dashboard$/],
+  ["GET", /^\/v1\/audit$/],
+  ["GET", /^\/v1\/requests\/[a-z0-9][a-z0-9.-]{0,252}\/credential$/],
   ["POST", /^\/v1\/dashboard\/requests$/],
   ["POST", /^\/v1\/requests\/[a-z0-9][a-z0-9.-]{0,252}\/decision$/],
 ];
@@ -95,7 +97,10 @@ export function dashboardHandler({
         return send(413, "text/plain", "Request too large");
       body = await limitedBody(req, 8192);
     }
-    const response = await fetcher(new URL(path, upstream), {
+    const target = new URL(path, upstream);
+    if (path === "/v1/audit" || path.endsWith("/credential"))
+      target.search = new URL(req.url, origin).search;
+    const response = await fetcher(target, {
       method: req.method,
       redirect: "error",
       signal: AbortSignal.timeout(10000),
@@ -111,10 +116,22 @@ export function dashboardHandler({
       await response.body?.cancel();
       return send(response.status, "text/plain", "Request rejected");
     }
+    const csv =
+      path === "/v1/audit" &&
+      response.headers.get("Content-Type")?.startsWith("text/csv");
+    if (csv)
+      res.setHeader(
+        "Content-Disposition",
+        "attachment; filename=grantlapse-audit.csv",
+      );
     const bytes = response.body
-      ? await limitedBody(response.body, 2 * 1024 * 1024)
+      ? await limitedBody(response.body, (csv ? 8 : 2) * 1024 * 1024)
       : undefined;
-    return send(response.status, "application/json; charset=utf-8", bytes);
+    return send(
+      response.status,
+      csv ? "text/csv; charset=utf-8" : "application/json; charset=utf-8",
+      bytes,
+    );
   }
   const handle = (req, res, path, send, cached) => {
     if (
