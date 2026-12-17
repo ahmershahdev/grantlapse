@@ -41,7 +41,7 @@ def exercise_decisions(kube, namespace, certificate):
             "role",
             "policy-reader",
             "--resource=accesspolicies.grantlapse.ahmershah.dev",
-            "--verb=get",
+            "--verb=get,list",
         )
         run(
             *kube,
@@ -142,6 +142,20 @@ def exercise_decisions(kube, namespace, certificate):
                 conn.close()
 
         initial = stored()["metadata"]
+
+        def dashboard(token):
+            conn = http.client.HTTPSConnection("127.0.0.1", port, context=trust, timeout=10)
+            try:
+                conn.request("GET", "/v1/dashboard", headers={"Authorization": "Bearer " + token})
+                response = conn.getresponse()
+                assert response.status == 200 and response.getheader("Cache-Control") == "no-store"
+                return json.loads(response.read())
+            finally:
+                conn.close()
+
+        assert dashboard(tokens["outsider"])["requests"] == []
+        assert dashboard(tokens["analyst"])["policies"][0]["name"] == "reports"
+        assert dashboard(tokens["manager"])["requests"][0]["actions"] == ["revoke"]
         assert post(None, "confirm", initial, {"Cookie": "session=fixture"}) == 401
         assert post(tokens["analyst"], "confirm", initial, {"Sec-Fetch-Site": "cross-site"}) == 403
         assert post(tokens["analyst"], "confirm", initial, {"Origin": "https://elsewhere.test"}) == 403
