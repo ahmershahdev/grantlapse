@@ -86,6 +86,25 @@ public final class RequestSecrets {
     return Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
   }
 
+  public void remove(ObjectMeta request) {
+    var reference =
+        client
+            .secrets()
+            .inNamespace(request.getNamespace())
+            .withName(name(UUID.fromString(request.getUid())));
+    var existing = reference.get();
+    if (existing != null
+        && existing.getMetadata().getOwnerReferences().stream()
+            .anyMatch(
+                owner ->
+                    request.getUid().equals(owner.getUid())
+                        && Boolean.TRUE.equals(owner.getController())
+                        && "AccessRequest".equals(owner.getKind())
+                        && "grantlapse.ahmershah.dev/v1alpha1".equals(owner.getApiVersion()))) {
+      reference.lockResourceVersion(existing.getMetadata().getResourceVersion()).delete();
+    }
+  }
+
   private static boolean validPassword(String encoded) {
     if (encoded == null || encoded.length() != 60) {
       return false;
