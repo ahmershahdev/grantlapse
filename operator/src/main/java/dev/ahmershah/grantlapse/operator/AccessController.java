@@ -153,14 +153,21 @@ public class AccessController implements Reconciler<AccessRequest>, Cleaner<Acce
   }
 
   private void checkCurrent(AccessRequest request) {
+    var metadata = request.getMetadata();
     var current = client.resource(request).get();
+    var policy =
+        client
+            .resources(AccessPolicy.class)
+            .inNamespace(metadata.getNamespace())
+            .withName(request.getSpec().policyRef())
+            .get();
     if (current == null
+        || policy == null
+        || !policy.getMetadata().getResourceVersion().equals(request.getStatus().policyVersion())
+        || !Instant.now().isBefore(Instant.parse(request.getStatus().expiresAt()))
         || current.getMetadata().getDeletionTimestamp() != null
-        || !request.getMetadata().getUid().equals(current.getMetadata().getUid())
-        || !request
-            .getMetadata()
-            .getResourceVersion()
-            .equals(current.getMetadata().getResourceVersion())) {
+        || !metadata.getUid().equals(current.getMetadata().getUid())
+        || !metadata.getResourceVersion().equals(current.getMetadata().getResourceVersion())) {
       throw new IllegalStateException("The request changed during reconciliation");
     }
   }
