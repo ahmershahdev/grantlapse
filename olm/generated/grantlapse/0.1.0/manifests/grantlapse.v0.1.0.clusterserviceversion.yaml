@@ -1,0 +1,441 @@
+apiVersion: operators.coreos.com/v1alpha1
+kind: ClusterServiceVersion
+metadata:
+  name: grantlapse.v0.1.0
+  annotations:
+    alm-examples: '[{"apiVersion": "grantlapse.ahmershah.dev/v1alpha1", "kind": "AccessPolicy",
+      "metadata": {"name": "example-policy"}, "spec": {"serverRef": "example-database",
+      "role": "report_reader", "maxDurationMinutes": 30, "requesters": ["analyst"],
+      "approvers": ["manager"]}}, {"apiVersion": "grantlapse.ahmershah.dev/v1alpha1",
+      "kind": "AccessRequest", "metadata": {"name": "example-request"}, "spec": {"policyRef":
+      "example-policy", "durationMinutes": 15, "reason": "Review reports"}}, {"apiVersion":
+      "grantlapse.ahmershah.dev/v1alpha1", "kind": "DatabaseServer", "metadata": {"name":
+      "example-database"}, "spec": {"engine": "PostgreSQL", "host": "database.example.test",
+      "port": 5432, "database": "reports", "adminSecretRef": "database-admin"}}]'
+    capabilities: Basic Install
+    categories: Security
+    containerImage: ghcr.io/ahmershahdev/grantlapse-operator:0.1.0@sha256:2ecd4337708b09a0e61c6c5d6e8947423880df767265da2ff3cd692da6746e03
+    repository: https://github.com/ahmershahdev/grantlapse
+    support: Ahmer Shah
+    artifacthub.io/category: security
+    artifacthub.io/license: Apache-2.0
+    artifacthub.io/prerelease: 'true'
+    artifacthub.io/changes: "- kind: added\n  description: OLM installation with scoped\
+      \ RBAC and managed admission TLS.\n"
+    artifacthub.io/screenshots: "- title: Project overview\n  url: https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/screenshots/overview.png\n\
+      - title: Kubernetes resource guide\n  url: https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/screenshots/resource-guide.png\n\
+      - title: Access dashboard\n  url: https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/screenshots/dashboard.png\n\
+      - title: Audit history and approvals\n  url: https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/screenshots/audit-history.png\n"
+spec:
+  displayName: GrantLapse
+  version: 0.1.0
+  minKubeVersion: 1.34.0
+  description: '# GrantLapse operator
+
+
+    GrantLapse issues independently approved, temporary database logins and removes
+    them at expiry or revocation.
+
+    It supports PostgreSQL, MySQL and SQL Server. The OLM bundle installs the headless
+    operator in its own namespace
+
+    with bounded RBAC, three custom resource definitions and OLM-managed, fail-closed
+    admission TLS.
+
+
+    Use Kubernetes 1.34 or newer with an OLM OperatorGroup targeting its own namespace.
+    Install the GrantLapse
+
+    bundle through OLM and configure database endpoints, predefined roles and administrator
+    Secrets before creating
+
+    requests. The operator does not create database instances. Bind a namespaced Role
+    with `create` permission
+
+    on `accessrequests.grantlapse.ahmershah.dev` to authorized Kubernetes users. Approvers
+    authenticate through
+
+    the configured Kubernetes identity provider and use the decision endpoint.
+
+
+    See the [installation guide](https://github.com/ahmershahdev/grantlapse/wiki/Installation-and-configuration)
+
+    and [access workflow](https://github.com/ahmershahdev/grantlapse/wiki/Access-workflow)
+    for resource examples.
+
+    The [Helm distribution](https://artifacthub.io/packages/helm/grantlapse/grantlapse)
+    includes the browser dashboard.
+
+    Install one distribution in a namespace to avoid overlapping controllers.
+
+
+    Before removing the operator, delete all AccessRequests and wait for their cleanup
+    finalizers. Keep the operator
+
+    running until database logins and credentials are removed.
+
+    '
+  maturity: alpha
+  provider:
+    name: Ahmer Shah
+    url: https://ahmershah.dev
+  maintainers:
+  - name: Ahmer Shah
+    email: support@ahmershah.dev
+  links:
+  - name: Website
+    url: https://grantlapse.ahmershah.dev
+  - name: Source
+    url: https://github.com/ahmershahdev/grantlapse
+  keywords:
+  - kubernetes
+  - operator
+  - database
+  - access-control
+  - security
+  icon:
+  - base64data: PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+CiAgPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTAiIGZpbGw9IiMxMDJmMmEiLz4KICA8cGF0aCBmaWxsPSIjZTVmNGRmIiBkPSJNOSAxNSAyNCA3bDE1IDh2NWwtMTUtOC0xMCA1djE0bDEwIDUgOS01di00aC05di01aDE0djEybC0xNCA3LTE1LTh6Ii8+CiAgPHBhdGggZmlsbD0iI2JkZjc4YyIgZD0ibTI3IDE1IDEyIDZ2NmwtMTItNnoiLz4KPC9zdmc+Cg==
+    mediatype: image/svg+xml
+  installModes:
+  - type: OwnNamespace
+    supported: true
+  - type: SingleNamespace
+    supported: false
+  - type: MultiNamespace
+    supported: false
+  - type: AllNamespaces
+    supported: false
+  install:
+    strategy: deployment
+    spec:
+      deployments:
+      - name: grantlapse-operator
+        spec:
+          replicas: 1
+          strategy:
+            type: Recreate
+          selector:
+            matchLabels:
+              app: grantlapse-operator
+          template:
+            metadata:
+              labels:
+                app: grantlapse-operator
+            spec:
+              serviceAccountName: grantlapse-operator
+              automountServiceAccountToken: false
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 10001
+                seccompProfile:
+                  type: RuntimeDefault
+              containers:
+              - name: operator
+                image: ghcr.io/ahmershahdev/grantlapse-operator:0.1.0@sha256:2ecd4337708b09a0e61c6c5d6e8947423880df767265da2ff3cd692da6746e03
+                imagePullPolicy: IfNotPresent
+                ports:
+                - name: https
+                  containerPort: 8443
+                - name: metrics
+                  containerPort: 9000
+                readinessProbe:
+                  tcpSocket:
+                    port: https
+                startupProbe:
+                  tcpSocket:
+                    port: https
+                  periodSeconds: 5
+                  failureThreshold: 18
+                livenessProbe:
+                  tcpSocket:
+                    port: https
+                  initialDelaySeconds: 15
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop:
+                    - ALL
+                resources:
+                  limits:
+                    ephemeral-storage: 128Mi
+                    memory: 768Mi
+                  requests:
+                    cpu: 100m
+                    ephemeral-storage: 32Mi
+                    memory: 256Mi
+                env:
+                - name: POD_NAMESPACE
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: QUARKUS_HTTP_SSL_CERTIFICATE_FILES
+                  value: /tmp/k8s-webhook-server/serving-certs/tls.cert
+                - name: QUARKUS_HTTP_SSL_CERTIFICATE_KEY_FILES
+                  value: /tmp/k8s-webhook-server/serving-certs/tls.key
+                - name: QUARKUS_HTTP_INSECURE_REQUESTS
+                  value: disabled
+                - name: QUARKUS_OPERATOR_SDK_NAMESPACES
+                  value: $(POD_NAMESPACE)
+                - name: QUARKUS_KUBERNETES_CLIENT_NAMESPACE
+                  value: $(POD_NAMESPACE)
+                - name: GRANTLAPSE_AUTH_AUDIENCE
+                  value: grantlapse.ahmershah.dev
+                - name: GRANTLAPSE_AUTH_OPERATOR_IDENTITY
+                  value: system:serviceaccount:$(POD_NAMESPACE):grantlapse-operator
+                volumeMounts:
+                - name: kube-api
+                  mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+              volumes:
+              - name: kube-api
+                projected:
+                  sources:
+                  - serviceAccountToken:
+                      path: token
+                      expirationSeconds: 3600
+                  - configMap:
+                      name: kube-root-ca.crt
+                      items:
+                      - key: ca.crt
+                        path: ca.crt
+                  - downwardAPI:
+                      items:
+                      - path: namespace
+                        fieldRef:
+                          fieldPath: metadata.namespace
+              - name: tmp
+                emptyDir: {}
+      permissions:
+      - serviceAccountName: grantlapse-operator
+        rules:
+        - apiGroups:
+          - grantlapse.ahmershah.dev
+          resources:
+          - accessrequests
+          verbs:
+          - get
+          - list
+          - watch
+          - patch
+          - update
+        - apiGroups:
+          - grantlapse.ahmershah.dev
+          resources:
+          - accessrequests/status
+          - accessrequests/finalizers
+          verbs:
+          - get
+          - patch
+          - update
+        - apiGroups:
+          - grantlapse.ahmershah.dev
+          resources:
+          - accesspolicies
+          verbs:
+          - get
+          - list
+        - apiGroups:
+          - grantlapse.ahmershah.dev
+          resources:
+          - databaseservers
+          verbs:
+          - get
+        - apiGroups:
+          - ''
+          resources:
+          - secrets
+          verbs:
+          - get
+          - create
+          - delete
+        - apiGroups:
+          - events.k8s.io
+          resources:
+          - events
+          verbs:
+          - get
+          - create
+      clusterPermissions:
+      - serviceAccountName: grantlapse-operator
+        rules:
+        - apiGroups:
+          - authentication.k8s.io
+          resources:
+          - tokenreviews
+          verbs:
+          - create
+  customresourcedefinitions:
+    owned:
+    - name: accesspolicies.grantlapse.ahmershah.dev
+      version: v1alpha1
+      kind: AccessPolicy
+      displayName: AccessPolicy
+      description: Predefined role, eligible users, independent approvers and duration.
+      specDescriptors:
+      - path: serverRef
+        displayName: serverRef
+        description: serverRef
+      - path: role
+        displayName: role
+        description: role
+      - path: maxDurationMinutes
+        displayName: maxDurationMinutes
+        description: maxDurationMinutes
+      - path: requesters
+        displayName: requesters
+        description: requesters
+      - path: approvers
+        displayName: approvers
+        description: approvers
+      statusDescriptors: []
+      resources:
+      - kind: DatabaseServer
+        version: v1alpha1
+        name: databaseservers
+      - kind: AccessPolicy
+        version: v1alpha1
+        name: accesspolicys
+      - kind: AccessRequest
+        version: v1alpha1
+        name: accessrequests
+      - kind: Secret
+        version: v1
+        name: secrets
+    - name: accessrequests.grantlapse.ahmershah.dev
+      version: v1alpha1
+      kind: AccessRequest
+      displayName: AccessRequest
+      description: An expiring database access request and lifecycle.
+      specDescriptors:
+      - path: policyRef
+        displayName: policyRef
+        description: policyRef
+      - path: durationMinutes
+        displayName: durationMinutes
+        description: durationMinutes
+      - path: emergency
+        displayName: emergency
+        description: emergency
+      - path: reason
+        displayName: reason
+        description: reason
+      - path: requester
+        displayName: requester
+        description: requester
+      statusDescriptors:
+      - path: phase
+        displayName: phase
+        description: phase
+      - path: expiresAt
+        displayName: expiresAt
+        description: expiresAt
+      - path: approvedBy
+        displayName: approvedBy
+        description: approvedBy
+      - path: verifiedRequester
+        displayName: verifiedRequester
+        description: verifiedRequester
+      - path: revokedBy
+        displayName: revokedBy
+        description: revokedBy
+      - path: revokedAt
+        displayName: revokedAt
+        description: revokedAt
+      - path: approvedAt
+        displayName: approvedAt
+        description: approvedAt
+      - path: serverRef
+        displayName: serverRef
+        description: serverRef
+      - path: serverUid
+        displayName: serverUid
+        description: serverUid
+      - path: role
+        displayName: role
+        description: role
+      - path: policyVersion
+        displayName: policyVersion
+        description: policyVersion
+      - path: credentialSecretRef
+        displayName: credentialSecretRef
+        description: credentialSecretRef
+      - path: audit
+        displayName: audit
+        description: audit
+      resources:
+      - kind: DatabaseServer
+        version: v1alpha1
+        name: databaseservers
+      - kind: AccessPolicy
+        version: v1alpha1
+        name: accesspolicys
+      - kind: AccessRequest
+        version: v1alpha1
+        name: accessrequests
+      - kind: Secret
+        version: v1
+        name: secrets
+    - name: databaseservers.grantlapse.ahmershah.dev
+      version: v1alpha1
+      kind: DatabaseServer
+      displayName: DatabaseServer
+      description: Database endpoint and administrator Secret reference.
+      specDescriptors:
+      - path: engine
+        displayName: engine
+        description: engine
+      - path: host
+        displayName: host
+        description: host
+      - path: port
+        displayName: port
+        description: port
+      - path: database
+        displayName: database
+        description: database
+      - path: adminSecretRef
+        displayName: adminSecretRef
+        description: adminSecretRef
+      statusDescriptors: []
+      resources:
+      - kind: DatabaseServer
+        version: v1alpha1
+        name: databaseservers
+      - kind: AccessPolicy
+        version: v1alpha1
+        name: accesspolicys
+      - kind: AccessRequest
+        version: v1alpha1
+        name: accessrequests
+      - kind: Secret
+        version: v1
+        name: secrets
+  relatedImages:
+  - name: operator
+    image: ghcr.io/ahmershahdev/grantlapse-operator:0.1.0@sha256:2ecd4337708b09a0e61c6c5d6e8947423880df767265da2ff3cd692da6746e03
+  webhookdefinitions:
+  - type: MutatingAdmissionWebhook
+    generateName: accessrequests.grantlapse.ahmershah.dev
+    deploymentName: grantlapse-operator
+    containerPort: 443
+    targetPort: 8443
+    webhookPath: /admission/accessrequests
+    admissionReviewVersions:
+    - v1
+    sideEffects: None
+    failurePolicy: Fail
+    timeoutSeconds: 5
+    rules:
+    - apiGroups:
+      - grantlapse.ahmershah.dev
+      apiVersions:
+      - v1alpha1
+      operations:
+      - CREATE
+      - UPDATE
+      resources:
+      - accessrequests
+      scope: Namespaced
