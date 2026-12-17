@@ -179,7 +179,7 @@ public class AccessController implements Reconciler<AccessRequest>, Cleaner<Acce
       if (live != null
           && request.getMetadata().getUid().equals(live.getMetadata().getUid())
           && live.getStatus() != null
-          && live.getStatus().serverUid() != null) {
+          && live.getStatus().credentialSecretRef() != null) {
         remove(live);
       }
       return DeleteControl.defaultDelete();
