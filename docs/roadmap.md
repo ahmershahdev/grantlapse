@@ -54,7 +54,7 @@ Target: 2027-07-18. Usable by people who never touch kubectl.
 
 Target: 2027-08-01. Someone else can install it from Artifact Hub.
 
-- [ ] Helm chart with a values schema and least-privilege RBAC
+- [x] Helm chart with a values schema and least-privilege RBAC
 - [ ] OLM bundle that passes the operator scorecard
 - [ ] Signed multi-arch images with an SBOM
 - [ ] Minimum admin permissions documented for each engine

@@ -11,3 +11,20 @@ operator:
 tls:
   existingSecret: ""
   caBundle: ""
+web:
+  enabled: true
+  image: ghcr.io/ahmershahdev/grantlapse-web:0.1.0
+  pullPolicy: IfNotPresent
+  origin: https://grantlapse.ahmershah.dev
+  oidcAuthority: ""
+  oidcClientId: ""
+  peerLimit: 180
+  totalLimit: 1200
+  resources:
+    requests: {cpu: 50m, memory: 64Mi, ephemeral-storage: 16Mi}
+    limits: {memory: 256Mi, ephemeral-storage: 64Mi}
+  ingress:
+    enabled: false
+    className: ""
+    host: grantlapse.ahmershah.dev
+    tlsSecret: ""
