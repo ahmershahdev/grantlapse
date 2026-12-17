@@ -1,0 +1,66 @@
+import { example, repository, resources, summary } from "./guide.js";
+
+const home = `
+<section class="hero">
+  <div class="intro"><p class="eyebrow">Database access control</p>
+  <h1>Access with<br>an <em>end time.</em></h1>
+  <p class="lede">GrantLapse is building temporary database access for Kubernetes. One person, one policy, one expiry.</p>
+  <a class="cta" href="/guide">Explore the resource guide <span aria-hidden="true">↗</span></a></div>
+  <figure class="instrument"><figcaption><span>Grant duration</span><span>Example</span></figcaption>
+  <div class="dial"><div><b>01<span>:</span>00</b><small>HOURS : MINUTES</small></div></div>
+  <div class="readout"><span>Policy role</span><code>reporting_reader</code></div></figure>
+</section>
+<section class="model" aria-labelledby="model-title"><h2 id="model-title">The resource model</h2>
+<div class="cards">${resources.map(([kind, title, body]) => `<article><code>${kind}</code><h3>${title}</h3><p>${body}</p></article>`).join("")}</div></section>`;
+
+const guide = `<div class="guide"><nav aria-label="Breadcrumb"><a href="/">Home</a> / <span aria-current="page">Resource guide</span></nav>
+<h1>Resource <em>guide.</em></h1><p class="lede">Follow an access request from a named policy to its database.</p>
+${resources.map(([kind, title, body]) => `<section><p class="eyebrow">${kind}</p><h2>${title}</h2><p>${body}</p></section>`).join("")}
+<section><h2>Read a request</h2><p>This example describes one hour of reporting access. The policy supplies the role and approvers.</p>
+<pre tabindex="0" aria-label="Example AccessRequest YAML"><code>${example}</code></pre></section>
+<p><a href="${repository}/blob/main/docs/roadmap.md">Check implementation status ↗</a></p></div>`;
+
+export function page(path, origin, nonce, assets) {
+  const isGuide = path === "/guide";
+  const title = isGuide
+    ? "Resource guide · GrantLapse"
+    : "GrantLapse · Temporary database access";
+  const canonical = origin + path;
+  const schema = [
+    {
+      "@type": "WebSite",
+      "@id": origin + "/#website",
+      name: "GrantLapse",
+      url: origin + "/",
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      name: "GrantLapse",
+      codeRepository: repository,
+      description: summary,
+    },
+  ];
+  if (isGuide)
+    schema.push({
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: origin + "/" },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Resource guide",
+          item: canonical,
+        },
+      ],
+    });
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title><meta name="description" content="${summary}"><meta name="theme-color" content="#153e36">
+<link rel="canonical" href="${canonical}"><meta property="og:title" content="${title}"><meta property="og:description" content="${summary}">
+<meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><link rel="icon" href="${assets.logo}">
+<link rel="stylesheet" href="${assets.style}"><script type="application/ld+json" nonce="${nonce}">${JSON.stringify({ "@context": "https://schema.org", "@graph": schema })}</script>
+</head><body><a class="skip" href="#content">Skip to content</a><header><div class="wrap bar">
+<a class="brand" href="/"><img src="${assets.logo}" alt="" width="34" height="34">GrantLapse</a>
+<nav aria-label="Main"><a href="/guide"${isGuide ? ' aria-current="page"' : ""}>Guide</a><a href="${repository}">GitHub ↗</a></nav></div></header>
+<main class="wrap" id="content">${isGuide ? guide : home}</main>
+<footer><div class="wrap bar"><span>GrantLapse</span><span>Open source · Apache 2.0</span></div></footer></body></html>`;
+}
