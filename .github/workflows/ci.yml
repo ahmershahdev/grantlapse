@@ -52,6 +52,7 @@ jobs:
         with:
           cluster_name: grantlapse-lifecycle
       - run: python3 scripts/test-lifecycle.py kind-grantlapse-lifecycle --restart
+      - run: python3 scripts/test-admission.py grantlapse-lifecycle
 
   docs:
     runs-on: ubuntu-latest
