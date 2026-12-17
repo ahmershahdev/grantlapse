@@ -53,6 +53,7 @@ Read the [installation guide][install], [access workflow][workflow] and [Helm ch
 See the [changelog](CHANGELOG.md) and chart reference for signature verification and offline installation.
 The [Artifact Hub package][artifacthub] includes installation metadata, screenshots, Cosign signing and verified
 publisher status.
+The [OLM bundle](olm/README.md) provides an own-namespace installation of the headless operator.
 
 ## Architecture
 
@@ -122,8 +123,8 @@ SQL Server tests require the Microsoft container license opt-in.
 
 Run `./mvnw verify` and, in `web/`, `npm ci`, `npm run lint`, `npm test` and `npm run build:dashboard`.
 Regenerate the machine-readable guides with `npm run docs:llms` in `web/` when documentation changes.
-The v0.1.0 preview is publicly released and the signed Helm package is indexed on Artifact Hub. OLM, the combined
-three-engine demo, and minimum engine permissions documentation are tracked for v1.0.
+The v0.1.0 preview is publicly released and the signed Helm package is indexed on Artifact Hub. The OLM catalog listing,
+combined three-engine demo, and minimum engine permissions documentation are tracked for v1.0.
 
 Maintained by [Ahmer Shah](https://ahmershah.dev) · [support@ahmershah.dev](mailto:support@ahmershah.dev)
 
