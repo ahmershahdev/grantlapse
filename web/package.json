@@ -9,7 +9,8 @@
     "docs:llms": "node refresh-llms.mjs",
     "lint": "prettier --check .",
     "test": "node --test",
-    "test:browser": "node --test e2e/*.spec.js"
+    "test:browser": "node --test e2e/*.spec.js",
+    "test:coverage": "node --test --experimental-test-coverage site.test.js site-config.test.js e2e/*.spec.js"
   },
   "devDependencies": {
     "@angular/build": "22.3.2",

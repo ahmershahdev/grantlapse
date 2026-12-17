@@ -38,9 +38,18 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: ./mvnw -B -ntp verify
+      - run: ./mvnw -B -ntp -Pcoverage verify
         env:
           GRANTLAPSE_SQLSERVER_EULA: ${{ vars.GRANTLAPSE_SQLSERVER_EULA }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java-branch-coverage
+          path: |
+            core/target/site/jacoco/
+            engines/target/site/jacoco/
+            operator/target/site/jacoco/
+          retention-days: 14
+          if-no-files-found: error
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -48,7 +57,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci --ignore-scripts && npm run lint && npm test && npm run build:dashboard
         working-directory: web
-      - run: npx --no-install playwright-core install chromium && npm run test:browser
+      - run: npx --no-install playwright-core install chromium && npm run test:coverage
         working-directory: web
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
