@@ -2,14 +2,66 @@ apiVersion: v2
 name: grantlapse
 description: Time-bound, approved database access with automatic removal
 type: application
-version: 0.1.0
+version: 0.1.1
 appVersion: "0.1.0"
 kubeVersion: ">=1.34.0-0"
 home: https://grantlapse.ahmershah.dev
 icon: https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/web/logo.svg
 sources:
   - https://github.com/ahmershahdev/grantlapse
+keywords: [kubernetes, operator, database, access-control, security]
 maintainers:
   - name: Ahmer Shah
     email: support@ahmershah.dev
     url: https://ahmershah.dev
+annotations:
+  artifacthub.io/category: security
+  artifacthub.io/license: Apache-2.0
+  artifacthub.io/operator: "true"
+  artifacthub.io/prerelease: "true"
+  artifacthub.io/changes: |
+    - kind: added
+      description: Publish a signed OCI Helm package with installation guides and screenshots.
+    - kind: changed
+      description: Pin the operator and dashboard to the verified v0.1.0 image digests.
+  artifacthub.io/links: |
+    - name: Documentation
+      url: https://github.com/ahmershahdev/grantlapse/wiki
+    - name: Changelog
+      url: https://github.com/ahmershahdev/grantlapse/blob/main/CHANGELOG.md
+    - name: support
+      url: https://github.com/ahmershahdev/grantlapse/issues
+    - name: Maintainer website
+      url: https://ahmershah.dev
+  artifacthub.io/screenshots: |
+    - title: Project overview
+      url: https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/screenshots/overview.png
+    - title: Kubernetes resource guide
+      url: https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/screenshots/resource-guide.png
+    - title: Access dashboard
+      url: https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/screenshots/dashboard.png
+    - title: Audit history and approvals
+      url: https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/screenshots/audit-history.png
+  artifacthub.io/images: |
+    - name: operator
+      image: ghcr.io/ahmershahdev/grantlapse-operator:0.1.0@sha256:2ecd4337708b09a0e61c6c5d6e8947423880df767265da2ff3cd692da6746e03
+      platforms: [linux/amd64, linux/arm64]
+    - name: web
+      image: ghcr.io/ahmershahdev/grantlapse-web:0.1.0@sha256:c9bc874cf05d557525544f65cdddd2378e71f4563283724f2fd002d4facd6913
+      platforms: [linux/amd64, linux/arm64]
+  artifacthub.io/crds: |
+    - kind: DatabaseServer
+      version: v1alpha1
+      name: databaseservers.grantlapse.ahmershah.dev
+      displayName: Database server
+      description: A database endpoint and reference to its administrator Secret.
+    - kind: AccessPolicy
+      version: v1alpha1
+      name: accesspolicies.grantlapse.ahmershah.dev
+      displayName: Access policy
+      description: Allowed requesters, independent approvers, database role and maximum duration.
+    - kind: AccessRequest
+      version: v1alpha1
+      name: accessrequests.grantlapse.ahmershah.dev
+      displayName: Access request
+      description: A time-limited database access request and its lifecycle.

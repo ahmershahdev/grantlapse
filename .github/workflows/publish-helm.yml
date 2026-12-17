@@ -1,0 +1,127 @@
+name: Publish Helm chart
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_chart:
+        description: Publish the chart version
+        type: boolean
+        default: true
+      publish_metadata:
+        description: Update the Artifact Hub publisher record
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: [artifacthub/helm/artifacthub-repo.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grantlapse-helm-publish
+  cancel-in-progress: false
+
+jobs:
+  chart:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_chart
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        with:
+          version: 1.4.0
+          token: ''
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+      - name: Verify, sign and publish the Helm chart
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 scripts/check-chart-crds.py
+          helm lint charts/grantlapse --kube-version 1.35.0 --strict
+          staging=$(mktemp -d "$RUNNER_TEMP/grantlapse-chart.XXXXXXXX")
+          cp -R charts/grantlapse "$staging/grantlapse"
+          cp LICENSE CHANGELOG.md "$staging/grantlapse/"
+          version=$(helm show chart "$staging/grantlapse" | awk '$1 == "version:" {print $2}')
+          app_version=$(helm show chart "$staging/grantlapse" | awk '$1 == "appVersion:" {gsub(/"/, "", $2); print $2}')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          issuer=https://token.actions.githubusercontent.com
+          for component in operator web; do
+            image=$(yq -r ".$component.image" "$staging/grantlapse/values.yaml")
+            digest=${image##*@}
+            [[ "$image" == "ghcr.io/ahmershahdev/grantlapse-$component:$app_version@"* ]]
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            cosign verify --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/publish.yml@refs/heads/main" \
+              --certificate-oidc-issuer "$issuer" "ghcr.io/ahmershahdev/grantlapse-$component@$digest" >/dev/null
+          done
+          helm package "$staging/grantlapse" --destination "$staging"
+          export DOCKER_CONFIG="$RUNNER_TEMP/chart-registry"
+          mkdir -p "$DOCKER_CONFIG"
+          export HELM_REGISTRY_CONFIG="$DOCKER_CONFIG/config.json"
+          printf '%s' "$REGISTRY_TOKEN" | oras login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          repository="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts/grantlapse"
+          if existing=$(oras resolve "$repository:$version" 2>&1); then
+            echo "Chart version already exists: $existing" >&2
+            exit 1
+          fi
+          [[ "$existing" == *"not found"* ]] || { printf '%s\n' "$existing" >&2; exit 1; }
+          cd "$staging"
+          archive="grantlapse-$version.tgz"
+          helm show chart "$archive" | yq -o=json '.' > chart-config.json
+          staging_tag="$repository:staged-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          oras push "$staging_tag" --config chart-config.json:application/vnd.cncf.helm.config.v1+json \
+            "$archive:application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+          digest=$(oras resolve "$staging_tag")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          reference="$repository@$digest"
+          helm show chart "oci://$reference" | grep -Fx "version: $version"
+          identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/publish-helm.yml@refs/heads/main"
+          cosign sign --yes "$reference"
+          cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$reference" >/dev/null
+          oras tag "$reference" "$version"
+          [[ "$(oras resolve "$repository:$version")" == "$digest" ]]
+          printf 'Published signed chart %s:%s (%s)\n' "$repository" "$version" "$digest" >> "$GITHUB_STEP_SUMMARY"
+
+  publisher:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_metadata)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        with:
+          version: 1.4.0
+          token: ''
+      - name: Publish and verify the publisher record
+        working-directory: artifacthub/helm
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          id=$(yq -r '.repositoryID' artifacthub-repo.yml)
+          [[ "$id" =~ ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ ]]
+          printf '%s' "$REGISTRY_TOKEN" | oras login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          record="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts/grantlapse:artifacthub.io"
+          oras push "$record" --config /dev/null:application/vnd.cncf.artifacthub.config.v1+yaml \
+            artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml
+          downloaded=$(mktemp -d "$RUNNER_TEMP/metadata.XXXXXXXX")
+          oras pull "$record" --output "$downloaded"
+          cmp artifacthub-repo.yml "$downloaded/artifacthub-repo.yml"
