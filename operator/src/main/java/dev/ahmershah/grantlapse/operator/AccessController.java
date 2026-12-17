@@ -88,6 +88,9 @@ public class AccessController implements Reconciler<AccessRequest>, Cleaner<Acce
       return finish(request, Phase.Expired);
     }
     if (status.serverUid() == null) {
+      if (Boolean.TRUE.equals(request.getSpec().emergency())) {
+        EmergencyNotice.publish(client, request);
+      }
       var server =
           client.resources(DatabaseServer.class).inNamespace(ns).withName(p.serverRef()).get();
       if (server == null) {

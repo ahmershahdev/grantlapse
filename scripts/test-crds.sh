@@ -51,3 +51,14 @@ expect_invalid accessrequest review -p '{"spec":{"policyRef":"other"}}'
 expect_invalid accessrequest review --subresource=status -p '{"status":{"phase":"Unknown"}}'
 "${k[@]}" patch accessrequest review --subresource=status --type=merge -p '{"status":{"phase":"Requested"}}'
 [[ $("${k[@]}" get accessrequest review -o jsonpath='{.status.phase}') == Requested ]]
+
+if "${k[@]}" create --dry-run=server -f - <<'YAML'
+apiVersion: grantlapse.ahmershah.dev/v1alpha1
+kind: AccessRequest
+metadata: {name: no-reason}
+spec: {policyRef: reader, durationMinutes: 1, emergency: true, reason: '   '}
+YAML
+then
+  echo "An emergency request needs a reason" >&2
+  exit 1
+fi

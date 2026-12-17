@@ -29,6 +29,7 @@ spec:
               properties:
                 policyRef: {type: string, minLength: 1, maxLength: 253, pattern: '^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$'}
                 durationMinutes: {type: integer, format: int32, minimum: 1}
+                emergency: {type: boolean}
                 reason: {type: string, minLength: 1, maxLength: 512, pattern: '\S'}
                 requester: {type: string, minLength: 1, maxLength: 253}
             status:

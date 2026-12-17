@@ -52,6 +52,16 @@ def exercise_decisions(kube, namespace, certificate):
             "--serviceaccount",
             operator,
         )
+        run(*kube, "create", "role", "urgent-events", "--verb=get,create", "--resource=events.events.k8s.io")
+        run(
+            *kube,
+            "create",
+            "rolebinding",
+            "urgent-events",
+            "--role=urgent-events",
+            "--serviceaccount",
+            operator,
+        )
         tokens = {}
         accounts = {}
         for name in ["analyst", "manager", "outsider"]:
@@ -86,7 +96,12 @@ def exercise_decisions(kube, namespace, certificate):
             "apiVersion": policy["apiVersion"],
             "kind": "AccessRequest",
             "metadata": {"name": "decision"},
-            "spec": {"policyRef": "reports", "durationMinutes": 1, "reason": "Integration test"},
+            "spec": {
+                "policyRef": "reports",
+                "durationMinutes": 1,
+                "reason": "Integration test",
+                "emergency": True,
+            },
         }
         run(*kube, "--as=" + accounts["analyst"], "create", "-f", "-", data=json.dumps(request))
 
@@ -126,6 +141,11 @@ def exercise_decisions(kube, namespace, certificate):
         assert post(tokens["manager"], "approve", initial) == 409
         assert post(tokens["outsider"], "confirm", initial) == 403
         assert post(tokens["analyst"], "confirm", initial) == 204
+        notice = json.loads(
+            run(*kube, "get", "events.events.k8s.io", "grantlapse-emergency-" + initial["uid"], "-o", "json")
+        )
+        assert notice["type"] == "Warning" and notice["reason"] == "EmergencyAccessRequested"
+        assert notice["regarding"]["uid"] == initial["uid"] and "Integration test" not in notice["note"]
         confirmed = stored()["metadata"]
         assert post(tokens["analyst"], "approve", confirmed) == 403
         assert post(tokens["outsider"], "approve", confirmed) == 403
