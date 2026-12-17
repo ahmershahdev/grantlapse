@@ -81,7 +81,9 @@ public class DecisionEndpoint {
       if (!java.util.Set.of("Requested", "Approved", "Active").contains(status.phase())) {
         throw new ClientErrorException("Access has already ended", 409);
       }
-      request.setStatus(status.revoked(actor, Instant.now()));
+      var at = Instant.now();
+      request.setStatus(
+          AuditTrail.append(request, status.revoked(actor, at), "Revoked", actor, at));
       client.resource(request).lockResourceVersion().replaceStatus();
       return;
     }
@@ -99,6 +101,14 @@ public class DecisionEndpoint {
                 || !policy.getMetadata().getResourceVersion().equals(status.policyVersion())))) {
       throw new ClientErrorException("Reload the confirmed, pending request", 409);
     }
+    if (confirm
+        && spec.requester().equals(status.verifiedRequester())
+        && policy.getMetadata().getResourceVersion().equals(status.policyVersion())) {
+      throw new ClientErrorException("Request already confirmed", 409);
+    }
+    if (confirm && status.audit().size() >= 120) {
+      throw new ClientErrorException("Submit a new request after repeated policy changes", 409);
+    }
     if (confirm && Boolean.TRUE.equals(spec.emergency())) {
       EmergencyNotice.publish(client, request);
     }
@@ -107,18 +117,22 @@ public class DecisionEndpoint {
             ? Phase.Requested
             : Phase.Requested.transitionTo(
                 "approve".equals(decision.action()) ? Phase.Approved : Phase.Denied);
-    request.setStatus(
+    var decisionTime = Instant.now();
+    var next =
         new AccessRequest.Status(
             phase.name(),
             spec.requester(),
             confirm ? null : actor,
-            confirm ? null : Instant.now().toString(),
+            confirm ? null : decisionTime.toString(),
             null,
             null,
             null,
             null,
             policy.getMetadata().getResourceVersion(),
-            null));
+            null);
+    request.setStatus(
+        AuditTrail.append(
+            request, next, confirm ? "Confirmed" : phase.name(), actor, decisionTime));
     client.resource(request).lockResourceVersion().replaceStatus();
   }
 }

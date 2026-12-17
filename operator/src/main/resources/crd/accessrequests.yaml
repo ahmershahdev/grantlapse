@@ -34,6 +34,9 @@ spec:
                 requester: {type: string, minLength: 1, maxLength: 253}
             status:
               type: object
+              x-kubernetes-validations:
+                - rule: '!has(oldSelf.audit) || (has(self.audit) && oldSelf.audit.all(entry, entry in self.audit))'
+                  message: Audit entries are append-only.
               properties:
                 phase: {type: string, enum: [Requested, Approved, Active, Expired, Revoked, Denied, Failed]}
                 expiresAt: {type: string, format: date-time}
@@ -47,3 +50,17 @@ spec:
                 role: {type: string, minLength: 1, maxLength: 63}
                 policyVersion: {type: string, minLength: 1}
                 credentialSecretRef: {type: string, minLength: 1, maxLength: 253, pattern: '^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$'}
+                audit:
+                  type: array
+                  maxItems: 128
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys: [id]
+                  items:
+                    type: object
+                    required: [id, event, phase, actor, at]
+                    properties:
+                      id: {type: string, maxLength: 36, pattern: '^[a-f0-9-]{36}$'}
+                      event: {type: string, enum: [Requested, Confirmed, Approved, Active, Expired, Revoked, Denied, Failed, Removed]}
+                      phase: {type: string, enum: [Requested, Approved, Active, Expired, Revoked, Denied, Failed]}
+                      actor: {type: string, minLength: 1, maxLength: 253}
+                      at: {type: string, format: date-time}
