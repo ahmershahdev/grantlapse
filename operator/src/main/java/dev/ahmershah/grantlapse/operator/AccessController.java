@@ -20,15 +20,17 @@ import java.util.UUID;
 public class AccessController implements Reconciler<AccessRequest>, Cleaner<AccessRequest> {
   private final KubernetesClient client;
   private final AuditStore audit;
+  private final RemovalMetrics metrics;
 
   public AccessController(KubernetesClient client) {
-    this(client, null);
+    this(client, null, null);
   }
 
   @Inject
-  public AccessController(KubernetesClient client, AuditStore audit) {
+  public AccessController(KubernetesClient client, AuditStore audit, RemovalMetrics metrics) {
     this.client = client;
     this.audit = audit;
+    this.metrics = metrics;
   }
 
   @Override
@@ -157,8 +159,14 @@ public class AccessController implements Reconciler<AccessRequest>, Cleaner<Acce
 
   private void remove(AccessRequest request) throws SQLException {
     var uid = UUID.fromString(request.getMetadata().getUid());
-    database(request).remove(uid);
-    new RequestSecrets(client).remove(request.getMetadata());
+    try {
+      database(request).remove(uid);
+      new RequestSecrets(client).remove(request.getMetadata());
+      if (metrics != null) metrics.removed(request.getStatus(), Instant.now());
+    } catch (SQLException | RuntimeException failed) {
+      if (metrics != null) metrics.failed();
+      throw failed;
+    }
   }
 
   private DatabaseGrants database(AccessRequest request) {
