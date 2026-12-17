@@ -1,0 +1,78 @@
+name: Publish OLM bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Bundle version present in the catalog
+        required: true
+        type: string
+        default: '0.1.0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grantlapse-olm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        with:
+          version: 1.4.0
+          token: ''
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build, sign and verify the bundle
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          bundle="olm/generated/grantlapse/$VERSION"
+          csv="$bundle/manifests/grantlapse.v$VERSION.clusterserviceversion.yaml"
+          [[ "$(yq -r '.spec.version' "$csv")" == "$VERSION" ]]
+          image=$(yq -r '.spec.relatedImages[0].image' "$csv")
+          [[ "$image" =~ ^ghcr\.io/ahmershahdev/grantlapse-operator:[0-9]+\.[0-9]+\.[0-9]+@sha256:[a-f0-9]{64}$ ]]
+          issuer=https://token.actions.githubusercontent.com
+          cosign verify --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/publish.yml@refs/heads/main" \
+            --certificate-oidc-issuer "$issuer" "$image" >/dev/null
+          repository="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/grantlapse-olm-bundle"
+          if existing=$(oras resolve "$repository:$VERSION" 2>&1); then
+            echo "Bundle version already exists: $existing" >&2
+            exit 1
+          fi
+          [[ "$existing" == *"not found"* ]] || { printf '%s\n' "$existing" >&2; exit 1; }
+          channel=$(yq -r '.annotations."operators.operatorframework.io.bundle.channel.default.v1"' "$bundle/metadata/annotations.yaml")
+          [[ "$channel" == preview || "$channel" == stable ]]
+          stage="$repository:staged-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker buildx build --file olm/bundle.Dockerfile --build-arg "CHANNEL=$channel" \
+            --platform linux/amd64,linux/arm64 --tag "$stage" --push "$bundle"
+          digest=$(oras resolve "$stage")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          reference="$repository@$digest"
+          identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/publish-olm.yml@refs/heads/main"
+          cosign sign --yes "$reference"
+          cosign verify --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" "$reference" >/dev/null
+          oras tag "$reference" "$VERSION"
+          [[ "$(oras resolve "$repository:$VERSION")" == "$digest" ]]
+          printf 'Published signed OLM bundle %s:%s (%s)\n' "$repository" "$VERSION" "$digest" >> "$GITHUB_STEP_SUMMARY"

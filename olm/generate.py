@@ -100,6 +100,11 @@ def generate(destination, rendered, image, version):
         "containerImage": image, "repository": chart["sources"][0], "support": "Ahmer Shah",
         "artifacthub.io/category": "security", "artifacthub.io/license": "Apache-2.0",
         "artifacthub.io/prerelease": str(version.startswith("0.")).lower(),
+        "artifacthub.io/install": (
+            "Create a namespace with an OwnNamespace OperatorGroup and install the signed bundle.\n\n"
+            f"```bash\noperator-sdk run bundle ghcr.io/ahmershahdev/grantlapse-olm-bundle:{version} "
+            "--namespace grantlapse\n```\n"
+        ),
         "artifacthub.io/changes": "- kind: added\n  description: OLM installation with scoped RBAC and managed admission TLS.\n",
         "artifacthub.io/screenshots": chart["annotations"]["artifacthub.io/screenshots"],
     }
