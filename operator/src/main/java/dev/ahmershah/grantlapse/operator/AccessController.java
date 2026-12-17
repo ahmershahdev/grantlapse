@@ -6,6 +6,7 @@ import dev.ahmershah.grantlapse.engines.OwnedObjectsException;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.javaoperatorsdk.operator.api.reconciler.*;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
@@ -18,9 +19,16 @@ import java.util.UUID;
     finalizerName = "grantlapse.ahmershah.dev/remove-access")
 public class AccessController implements Reconciler<AccessRequest>, Cleaner<AccessRequest> {
   private final KubernetesClient client;
+  private final AuditStore audit;
 
   public AccessController(KubernetesClient client) {
+    this(client, null);
+  }
+
+  @Inject
+  public AccessController(KubernetesClient client, AuditStore audit) {
     this.client = client;
+    this.audit = audit;
   }
 
   @Override
@@ -183,11 +191,10 @@ public class AccessController implements Reconciler<AccessRequest>, Cleaner<Acce
   public DeleteControl cleanup(AccessRequest request, Context<AccessRequest> context) {
     try {
       var live = client.resource(request).get();
-      if (live != null
-          && request.getMetadata().getUid().equals(live.getMetadata().getUid())
-          && live.getStatus() != null
-          && live.getStatus().credentialSecretRef() != null) {
-        remove(live);
+      if (live != null && request.getMetadata().getUid().equals(live.getMetadata().getUid())) {
+        if (live.getStatus() != null && live.getStatus().credentialSecretRef() != null)
+          remove(live);
+        if (audit != null) audit.record(live);
       }
       return DeleteControl.defaultDelete();
     } catch (OwnedObjectsException e) {
