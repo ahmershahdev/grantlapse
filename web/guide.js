@@ -75,6 +75,7 @@ GrantLapse v0.1.0 is a public preview. Managing real access requires a configure
 ## Optional
 
 - [Artifact Hub Helm chart](https://artifacthub.io/packages/helm/grantlapse/grantlapse): Signed OCI package and verified publisher.
+- [Artifact Hub OLM operator](https://artifacthub.io/packages/olm/grantlapse-olm/grantlapse): Verified publisher and bundle metadata.
 - [OLM bundle](${source}/olm/README.md): Own-namespace operator installation.
 - [Preview release](${repository}/releases/tag/v0.1.0): Signed images, Helm chart, archives and checksums.
 - [Roadmap](${source}/docs/roadmap.md): Implemented milestones and future v1.0 work.

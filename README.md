@@ -124,8 +124,9 @@ SQL Server tests require the Microsoft container license opt-in.
 
 Run `./mvnw verify` and, in `web/`, `npm ci`, `npm run lint`, `npm test` and `npm run build:dashboard`.
 Regenerate the machine-readable guides with `npm run docs:llms` in `web/` when documentation changes.
-The v0.1.0 preview is publicly released and the signed Helm package is indexed on Artifact Hub. The OLM catalog listing,
-combined three-engine demo, and minimum engine permissions documentation are tracked for v1.0.
+The public preview has verified-publisher listings for [Helm][artifacthub] and [OLM][olm-artifacthub] on Artifact Hub.
+The signed OLM bundle and [three-engine demo](docs/demo.md) have passed their integration checks. The stable
+release is tracked in the roadmap.
 
 Maintained by [Ahmer Shah](https://ahmershah.dev) · [support@ahmershah.dev](mailto:support@ahmershah.dev)
 
@@ -137,6 +138,7 @@ Maintained by [Ahmer Shah](https://ahmershah.dev) · [support@ahmershah.dev](mai
 [release-badge]: https://img.shields.io/badge/preview-v0.1.0-2b7256
 [license-badge]: https://img.shields.io/badge/license-Apache--2.0-2b7256
 [artifacthub]: https://artifacthub.io/packages/helm/grantlapse/grantlapse
+[olm-artifacthub]: https://artifacthub.io/packages/olm/grantlapse-olm/grantlapse
 [artifacthub-badge]: https://artifacthub.io/badge/repository/grantlapse
 [install]: https://github.com/ahmershahdev/grantlapse/wiki/Installation-and-configuration
 [workflow]: https://github.com/ahmershahdev/grantlapse/wiki/Access-workflow

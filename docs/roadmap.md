@@ -60,5 +60,5 @@ Target: 2027-08-01. Someone else can install it from Artifact Hub.
 - [x] Minimum admin permissions documented for each engine
 - [x] kind demo with all three databases
 - [x] Signed Helm listing and verified publisher on Artifact Hub
-- [ ] OLM listing on Artifact Hub
+- [x] OLM listing on Artifact Hub
 - [ ] v1.0.0 release
