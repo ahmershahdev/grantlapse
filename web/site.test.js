@@ -125,6 +125,29 @@ test("crawler documents share the configured public origin", async (t) => {
   }
 });
 
+test("crawler documents revalidate against content changes", async (t) => {
+  const first = await fixture(t);
+  const changed = await fixture(t, { origin: "https://other.example.test" });
+  for (const route of [
+    "/robots.txt",
+    "/sitemap.xml",
+    "/llms.txt",
+    "/llms-full.txt",
+  ]) {
+    const original = await first(route);
+    const tag = original.headers.get("ETag");
+    assert.ok(tag);
+    assert.equal(
+      (await first(route, { headers: { "If-None-Match": `W/${tag}` } })).status,
+      304,
+    );
+    const revised = await changed(route, { headers: { "If-None-Match": tag } });
+    assert.equal(revised.status, 200);
+    assert.notEqual(revised.headers.get("ETag"), tag);
+    assert.match(await revised.text(), /https:\/\/other\.example\.test\//);
+  }
+});
+
 test("versioned worker revalidates without caching page nonces", async (t) => {
   const get = await fixture(t);
   const worker = await get("/service-worker.js");
@@ -177,6 +200,19 @@ test("only reads are allowed and concurrent requests share the IP limit", async 
   assert.deepEqual(burst.map((r) => r.status).sort(), [200, 429, 429]);
   time = 60_000;
   assert.equal((await get("/missing")).status, 404);
+});
+
+test("the global quota rejects bursts and a backward clock jump cannot reset it", async (t) => {
+  let time = 62000;
+  const get = await fixture(t, { limit: 100, totalLimit: 3, now: () => time });
+  const burst = await Promise.all(Array.from({ length: 8 }, () => get("/")));
+  assert.equal(burst.filter((res) => res.status === 200).length, 3);
+  time = 1000;
+  const blocked = await get("/");
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get("Retry-After")) > 0);
+  time = 120000;
+  assert.equal((await get("/")).status, 200);
 });
 test("the browser guide and full text document describe the same access workflow", async (t) => {
   const get = await fixture(t);

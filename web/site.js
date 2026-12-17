@@ -50,37 +50,52 @@ function worker(origin) {
 export function createSite({
   origin = "https://grantlapse.ahmershah.dev",
   limit = 180,
-  now = Date.now,
+  totalLimit = 1200,
+  now = () => performance.timeOrigin + performance.now(),
 } = {}) {
+  if (
+    !Number.isSafeInteger(limit) ||
+    limit < 1 ||
+    !Number.isSafeInteger(totalLimit) ||
+    totalLimit < 1
+  ) {
+    throw new RangeError("Invalid public request limits");
+  }
   origin = publicOrigin(origin);
   const serviceWorker = worker(origin);
   const counts = new Map();
   const minute = 60_000;
   let window = Math.floor(now() / minute);
-  const machinePages = new Map([
+  let total = 0;
+  const machinePages = new Map(
     [
-      "/robots.txt",
       [
-        "text/plain",
-        `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`,
+        "/robots.txt",
+        [
+          "text/plain",
+          `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`,
+        ],
       ],
-    ],
-    [
-      "/sitemap.xml",
       [
-        "application/xml",
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${["/", "/guide"].map((path) => "<url><loc>" + origin + path + "</loc></url>").join("")}</urlset>\n`,
+        "/sitemap.xml",
+        [
+          "application/xml",
+          `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${["/", "/guide"].map((path) => "<url><loc>" + origin + path + "</loc></url>").join("")}</urlset>\n`,
+        ],
       ],
-    ],
-    [
-      "/llms.txt",
       [
-        "text/plain",
-        `# GrantLapse\n\n> ${summary}\n\n## Documentation\n\n- [Resource guide](${origin}/guide)\n- [Full text](${origin}/llms-full.txt)\n- [Source](${repository})\n`,
+        "/llms.txt",
+        [
+          "text/plain",
+          `# GrantLapse\n\n> ${summary}\n\n## Documentation\n\n- [Resource guide](${origin}/guide)\n- [Full text](${origin}/llms-full.txt)\n- [Source](${repository})\n`,
+        ],
       ],
-    ],
-    ["/llms-full.txt", ["text/plain", plainGuide(origin)]],
-  ]);
+      ["/llms-full.txt", ["text/plain", plainGuide(origin)]],
+    ].map(([path, [type, body]]) => [
+      path,
+      cacheEntry(type + "; charset=utf-8", body),
+    ]),
+  );
   return createServer(
     { maxHeaderSize: 8192, requestTimeout: 15000, headersTimeout: 10000 },
     (req, res) => {
@@ -128,21 +143,30 @@ export function createSite({
         }
         return send(200, entry.type, entry.bytes);
       }
-      const current = Math.floor(now() / minute);
-      if (current !== window) {
+      const timestamp = now();
+      const current = Math.floor(timestamp / minute);
+      if (current > window) {
         counts.clear();
+        total = 0;
         window = current;
       }
       const ip = req.socket.remoteAddress;
       const count = counts.get(ip) ?? 0;
-      if (count >= limit || (count === 0 && counts.size >= 8192)) {
+      if (
+        total >= totalLimit ||
+        count >= limit ||
+        (count === 0 && counts.size >= 8192)
+      ) {
         res.setHeader(
           "Retry-After",
-          String(60 - (Math.floor(now() / 1000) % 60)),
+          String(
+            Math.max(1, Math.ceil(((window + 1) * minute - timestamp) / 1000)),
+          ),
         );
         return send(429, "text/plain", "Too many requests");
       }
       counts.set(ip, count + 1);
+      total++;
       if (!["GET", "HEAD"].includes(req.method)) {
         res.setHeader("Allow", "GET, HEAD");
         return send(405, "text/plain", "Method not allowed");
@@ -168,8 +192,7 @@ export function createSite({
       }
       const document = machinePages.get(path);
       if (document) {
-        res.setHeader("Cache-Control", "public, no-cache");
-        return send(200, document[0] + "; charset=utf-8", document[1]);
+        return cached(document, "public, no-cache");
       }
       return html(404, "/404");
     },
@@ -182,5 +205,7 @@ if (
 ) {
   createSite({
     origin: process.env.PUBLIC_ORIGIN,
+    limit: Number(process.env.PUBLIC_RATE_LIMIT_PEER ?? 180),
+    totalLimit: Number(process.env.PUBLIC_RATE_LIMIT_TOTAL ?? 1200),
   }).listen(Number(process.env.PORT ?? 4173), process.env.HOST ?? "127.0.0.1");
 }

@@ -23,6 +23,8 @@ the canonical HTTPS origin. Pages, structured data, the sitemap and crawler file
 
 After the first successful visit, the public site's service worker caches its offline fallback and versioned assets.
 The page checks server reachability and restores navigation when the connection returns. Live pages remain uncached.
+Crawler files and the worker script revalidate using content-derived ETags. The public site applies per-address
+and total request limits per minute, configurable with `PUBLIC_RATE_LIMIT_PEER` and `PUBLIC_RATE_LIMIT_TOTAL`.
 
 ## MySQL access
 
@@ -87,7 +89,9 @@ Send an HTTPS JSON POST to `/v1/requests/NAME/decision` on the operator serving 
 the request's current `metadata.uid`, `metadata.resourceVersion` and an `action` as JSON fields named `uid`,
 `resourceVersion` and `action`. Authenticate with an Authorization bearer token issued for
 `grantlapse.ahmershah.dev`, configurable through `GRANTLAPSE_AUTH_AUDIENCE`.
-The API accepts same-origin browser requests with explicit bearer authentication. Per-minute verification limits
+The API accepts same-origin browser requests with explicit bearer authentication. It rejects foreign browser
+origins and cross-site fetch metadata, has CORS disabled by default and sets decision responses to no-store.
+Per-minute verification limits
 default to 120 requests per peer and 1,200 per replica. Configure them with `GRANTLAPSE_AUTH_PEER_LIMIT` and
 `GRANTLAPSE_AUTH_TOTAL_LIMIT`. HTTP 429 responses include a retry delay.
 The requester first sends `confirm`. A different policy approver then sends `approve` or `deny` using

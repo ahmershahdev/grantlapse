@@ -134,18 +134,23 @@ def exercise_decisions(kube, namespace, certificate):
                     data,
                     headers,
                 )
-                return conn.getresponse().status
+                response = conn.getresponse()
+                assert response.getheader("Cache-Control") == "no-store"
+                assert response.getheader("X-Content-Type-Options") == "nosniff"
+                return response.status
             finally:
                 conn.close()
 
         initial = stored()["metadata"]
         assert post(None, "confirm", initial, {"Cookie": "session=fixture"}) == 401
         assert post(tokens["analyst"], "confirm", initial, {"Sec-Fetch-Site": "cross-site"}) == 403
+        assert post(tokens["analyst"], "confirm", initial, {"Origin": "https://elsewhere.test"}) == 403
+        assert post(tokens["analyst"], "confirm", initial, {"Origin": "null"}) == 403
         wrong = run(*kube, "create", "token", "analyst", "--audience=unrelated-service", "--duration=10m")
         assert post(wrong, "confirm", initial) == 401
         assert post(tokens["manager"], "approve", initial) == 409
         assert post(tokens["outsider"], "confirm", initial) == 403
-        assert post(tokens["analyst"], "confirm", initial) == 204
+        assert post(tokens["analyst"], "confirm", initial, {"Origin": f"https://127.0.0.1:{port}"}) == 204
         notice = json.loads(
             run(*kube, "get", "events.events.k8s.io", "grantlapse-emergency-" + initial["uid"], "-o", "json")
         )
