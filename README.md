@@ -34,6 +34,9 @@ request specifications. Installing these definitions alone registers the resourc
 The core state machine checks every transition between request phases. Denied, expired, revoked and failed requests
 are terminal.
 
+The PostgreSQL adapter can create one login per request with a predefined role and native password expiry.
+Its container tests exercise concurrent retries and check that an existing unrelated account is preserved.
+
 | Milestone | Target | Result |
 | --- | --- | --- |
 | M1 MVP: PostgreSQL grants that expire | 2027-06-06 | Request access with `kubectl`, approve it, and watch the user disappear on time. |

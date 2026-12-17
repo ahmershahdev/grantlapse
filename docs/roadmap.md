@@ -13,6 +13,7 @@ Target: 2027-06-06. Request access with `kubectl`, approve it, and watch the use
 - [x] `DatabaseServer`, `AccessPolicy` and `AccessRequest` resources with schema validation
 - [x] State machine with a test for every allowed and rejected transition
 - [ ] Create a PostgreSQL user with the policy role and deliver the password in a Secret
+  - [x] Provision the PostgreSQL login with native expiry and idempotent retries
 - [ ] Expiry that ends sessions and drops the user
 - [ ] Startup sweep tested by stopping the operator through an expiry
 
