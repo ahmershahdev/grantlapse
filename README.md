@@ -49,7 +49,9 @@ The PostgreSQL endpoint must present a certificate trusted by the operator JVM a
 The admission endpoint binds `spec.requester` to the authenticated Kubernetes username on creation and checks it on
 updates. Expose the operator's HTTPS listener through a Service on port 443 with a certificate for that Service.
 Run `python scripts/render-admission.py NAMESPACE SERVICE < ca.crt | kubectl apply -f -` to register the fail-closed
-webhook for requests in that namespace.
+webhook for requests in that namespace. The webhook protects the cleanup finalizer and rejects user-supplied owner
+references. It recognizes the namespace's `grantlapse-operator` service account. Set
+`GRANTLAPSE_AUTH_OPERATOR_IDENTITY` when deploying under a different service account.
 
 For authenticated reviews, install `operator/src/main/resources/rbac/decision-authenticator.yaml` and bind its
 ClusterRole to the operator service account. The permission lets the operator validate bearer tokens with Kubernetes.

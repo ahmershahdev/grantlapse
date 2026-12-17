@@ -158,6 +158,45 @@ def exercise(cluster, folder):
                 check=False,
             )
             assert edit.returncode and "immutable" in edit.stderr
+            run(
+                *kube,
+                "wait",
+                "--for=jsonpath={.status.phase}=Requested",
+                "accessrequest/review",
+                "--timeout=45s",
+            )
+            protected = json.loads(run(*kube, "get", "accessrequest", "review", "-o", "json"))
+            assert "grantlapse.ahmershah.dev/remove-access" in protected["metadata"]["finalizers"]
+            change = subprocess.run(
+                [
+                    *kube,
+                    "--as=fixture-analyst",
+                    "patch",
+                    "accessrequest",
+                    "review",
+                    "--type=merge",
+                    "-p",
+                    '{"metadata":{"finalizers":[]}}',
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert change.returncode and "cleanup metadata is protected" in change.stderr
+            resource["metadata"] = {
+                "name": "owned",
+                "ownerReferences": [
+                    {"apiVersion": "v1", "kind": "ConfigMap", "name": "fixture", "uid": "fixture"}
+                ],
+            }
+            owned = subprocess.run(
+                [*kube, "--as=fixture-analyst", "create", "-f", "-"],
+                input=json.dumps(resource),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert owned.returncode and "owner references" in owned.stderr
             exercise_decisions(kube, namespace, crt)
     finally:
         subprocess.run(
