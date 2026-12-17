@@ -28,6 +28,8 @@ in the same namespace. Use a predefined MySQL role with its default host `%` and
 digits and underscores. Each approved request receives its own login and immutable Secret.
 The operator locks the account, terminates sessions and drops it on expiry or revocation. MySQL has no
 minute-level native login expiry, so a running reconciler is required to enforce the grant deadline.
+Dependent views, routines, triggers and events are checked before dropping a MySQL account. If ownership
+blocks removal, the login remains disabled, the objects remain intact and the reconciler reports the condition.
 
 The SQL Server adapter is under development. Its live container test is enabled only in environments where
 `GRANTLAPSE_SQLSERVER_EULA=Y` indicates acceptance of the Microsoft SQL Server container license.

@@ -73,6 +73,30 @@ class MysqlGrantsTest extends GrantContract {
   }
 
   @Test
+  void dependentViewPreventsRemovalAndLeavesLoginLocked() throws Exception {
+    UUID id = UUID.randomUUID();
+    String name = MysqlGrants.username(id);
+    String password = UUID.randomUUID().toString();
+    grants.provision(id, role, password::toCharArray, Instant.now().plusSeconds(60));
+    try (var connection = admin.getConnection();
+        var statement = connection.createStatement()) {
+      statement.execute(
+          "CREATE DEFINER='" + name + "'@'%' VIEW owned_report AS SELECT id FROM report");
+      try {
+        assertThrows(OwnedObjectsException.class, () -> grants.remove(id));
+        assertThrows(SQLException.class, () -> admin.getConnection(name, password));
+        try (var rows = statement.executeQuery("SELECT id FROM owned_report")) {
+          assertTrue(rows.next());
+          assertEquals(1, rows.getInt(1));
+        }
+      } finally {
+        statement.execute("DROP VIEW owned_report");
+        grants.remove(id);
+      }
+    }
+  }
+
+  @Test
   void aFailedGrantStaysLockedAndCanBeCleanedUp() throws Exception {
     UUID id = UUID.randomUUID();
     String password = UUID.randomUUID().toString();
