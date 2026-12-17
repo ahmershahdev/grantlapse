@@ -115,4 +115,50 @@ class SqlServerContractTest extends GrantContract {
       }
     }
   }
+
+  @Test
+  void rejectsExpiredOrInvalidCredentialsAndForeignPrincipals() throws Exception {
+    for (var credential : java.util.List.of(new char[0], "x".repeat(129).toCharArray())) {
+      UUID id = UUID.randomUUID();
+      assertThrows(
+          IllegalArgumentException.class,
+          () ->
+              grants.provision(
+                  id, "report_reader", () -> credential, Instant.now().plusSeconds(60)));
+      assertArrayEquals(new char[credential.length], credential);
+      grants.remove(id);
+    }
+    UUID expired = UUID.randomUUID();
+    char[] credential = "Fixture-password".toCharArray();
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            grants.provision(
+                expired, "report_reader", () -> credential, Instant.now().minusSeconds(1)));
+    assertArrayEquals(new char[credential.length], credential);
+    grants.remove(expired);
+    UUID id = UUID.randomUUID();
+    String login = grants.loginName(id);
+    String password = "Aa1!" + UUID.randomUUID();
+    try (var connection = admin.getConnection();
+        var sql = connection.createStatement()) {
+      sql.execute("CREATE LOGIN [" + login + "] WITH PASSWORD='" + password + "'");
+      try {
+        assertThrows(SQLException.class, () -> grants.remove(id));
+        assertThrows(
+            SQLException.class,
+            () ->
+                grants.provision(
+                    id, "report_reader", password::toCharArray, Instant.now().plusSeconds(60)));
+        try (var rows =
+            sql.executeQuery(
+                "SELECT COUNT(*) FROM sys.server_principals WHERE name='" + login + "'")) {
+          assertTrue(rows.next());
+          assertEquals(1, rows.getInt(1));
+        }
+      } finally {
+        sql.execute("DROP LOGIN [" + login + "]");
+      }
+    }
+  }
 }
