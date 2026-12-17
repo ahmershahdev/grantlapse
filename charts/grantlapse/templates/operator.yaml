@@ -12,6 +12,7 @@ spec:
       labels: {app: {{ .Release.Name }}-operator}
     spec:
       serviceAccountName: {{ .Release.Name }}-operator
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -24,6 +25,7 @@ spec:
             - {name: https, containerPort: 8443}
             - {name: metrics, containerPort: 9000}
           readinessProbe: {tcpSocket: {port: https}}
+          startupProbe: {tcpSocket: {port: https}, periodSeconds: 5, failureThreshold: 18}
           livenessProbe: {tcpSocket: {port: https}, initialDelaySeconds: 15}
           securityContext:
             allowPrivilegeEscalation: false
@@ -49,12 +51,14 @@ spec:
             - secretRef: {name: {{ . | quote }}}
           {{- end }}
           volumeMounts:
+            - {name: kube-api, mountPath: /var/run/secrets/kubernetes.io/serviceaccount, readOnly: true}
             - {name: tls, mountPath: /tls, readOnly: true}
             - {name: tmp, mountPath: /tmp}
             {{- if .Values.operator.trustSecret }}
             - {name: trust, mountPath: /trust, readOnly: true}
             {{- end }}
       volumes:
+        - {{ include "grantlapse.kubernetesToken" . | nindent 10 | trim }}
         - name: tls
           secret:
             secretName: {{ .Values.tls.existingSecret | default (printf "%s-operator-tls" .Release.Name) }}

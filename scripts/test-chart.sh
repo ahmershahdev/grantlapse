@@ -22,20 +22,21 @@ values=(--set operator.image="$image" --set operator.pullPolicy=Never)
 "${kube[@]}" rollout status deployment/fixture-operator --timeout=90s
 ca=$("${kube[@]}" get secret fixture-operator-tls -o 'jsonpath={.data.ca\.crt}')
 "${helm[@]}" upgrade fixture "$chart" "${values[@]}" --wait --timeout 3m
-test "$ca" = "$("${kube[@]}" get secret fixture-operator-tls -o 'jsonpath={.data.ca\.crt}')"
+[[ "$ca" == "$("${kube[@]}" get secret fixture-operator-tls -o 'jsonpath={.data.ca\.crt}')" ]]
 "${kube[@]}" create rolebinding requester --role=fixture-requester --user=fixture-analyst
-test "$("${kube[@]}" auth can-i get secrets --as=fixture-analyst)" = no
+[[ "$("${kube[@]}" auth can-i get secrets --as=fixture-analyst)" == no ]]
 "${kube[@]}" --as=fixture-analyst create -f - <<'YAML'
 apiVersion: grantlapse.ahmershah.dev/v1alpha1
 kind: AccessRequest
 metadata: {name: review}
 spec: {policyRef: reader, durationMinutes: 1, reason: Fixture, requester: forged}
 YAML
-test "$("${kube[@]}" get accessrequest review -o 'jsonpath={.spec.requester}')" = fixture-analyst
+[[ "$("${kube[@]}" get accessrequest review -o 'jsonpath={.spec.requester}')" == fixture-analyst ]]
 "${kube[@]}" wait --for=jsonpath='{.status.phase}'=Requested accessrequest/review --timeout=45s
-if "${helm[@]}" uninstall fixture --timeout 90s; then
+if "${helm[@]}" uninstall fixture --timeout 150s; then
   echo "Uninstall unexpectedly accepted an outstanding request" >&2
   exit 1
 fi
+"${kube[@]}" logs job/fixture-check-requests | grep -q 'timed out waiting'
 "${kube[@]}" delete accessrequest review --timeout=60s
-"${helm[@]}" uninstall fixture --timeout 90s
+"${helm[@]}" uninstall fixture --timeout 150s
