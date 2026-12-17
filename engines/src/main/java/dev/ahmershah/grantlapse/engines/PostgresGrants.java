@@ -77,6 +77,51 @@ public final class PostgresGrants {
     }
   }
 
+  public void remove(UUID id) throws SQLException {
+    try (var connection = admin.getConnection()) {
+      connection.setAutoCommit(false);
+      try {
+        lock(connection, id);
+        if (!existsAndOwned(connection, id)) {
+          connection.commit();
+          return;
+        }
+        String login = connection.unwrap(PGConnection.class).escapeIdentifier(username(id));
+        try (var sql = connection.createStatement()) {
+          sql.execute("ALTER ROLE " + login + " NOLOGIN");
+        }
+        // Keep the login disabled even when an owned object prevents DROP ROLE.
+        connection.commit();
+        lock(connection, id);
+        if (existsAndOwned(connection, id)) {
+          endSessions(connection, id);
+          try (var sql = connection.createStatement()) {
+            sql.execute("DROP ROLE " + login);
+          }
+        }
+        connection.commit();
+      } catch (SQLException | RuntimeException e) {
+        connection.rollback();
+        throw e;
+      }
+    }
+  }
+
+  private static void endSessions(Connection connection, UUID id) throws SQLException {
+    try (var sql =
+        connection.prepareStatement(
+            "SELECT pg_terminate_backend(pid, 5000) FROM pg_stat_activity WHERE usesysid = (SELECT oid FROM pg_roles WHERE rolname = ?)")) {
+      sql.setString(1, username(id));
+      try (var rows = sql.executeQuery()) {
+        while (rows.next()) {
+          if (!rows.getBoolean(1)) {
+            throw new SQLException("A database session has not yet stopped");
+          }
+        }
+      }
+    }
+  }
+
   private static String marker(UUID id) {
     return "grantlapse.ahmershah.dev/" + id;
   }

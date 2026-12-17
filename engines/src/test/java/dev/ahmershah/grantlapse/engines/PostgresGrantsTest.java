@@ -20,6 +20,48 @@ class PostgresGrantsTest {
   static final PostgresGrants grants = new PostgresGrants(admin);
   static final String policyRole = "Quarterly Readers";
 
+  @Test
+  void removalEndsLiveSessionsAndIsSafeToRepeat() throws Exception {
+    var id = UUID.randomUUID();
+    var password = UUID.randomUUID().toString();
+    grants.provision(id, policyRole, password.toCharArray(), Instant.now().plusSeconds(60));
+    var name = PostgresGrants.username(id);
+    try (var session = admin.getConnection(name, password);
+        var sql = session.createStatement()) {
+      grants.remove(id);
+      assertThrows(SQLException.class, () -> sql.execute("SELECT 1"));
+    }
+    assertThrows(SQLException.class, () -> admin.getConnection(name, password));
+    grants.remove(id);
+    try (var c = admin.getConnection();
+        var sql = c.prepareStatement("SELECT 1 FROM pg_roles WHERE rolname = ?")) {
+      sql.setString(1, name);
+      try (var rows = sql.executeQuery()) {
+        assertFalse(rows.next());
+      }
+    }
+  }
+
+  @Test
+  void ownedObjectsLeaveTheLoginDisabledAndDataIntact() throws Exception {
+    var id = UUID.randomUUID();
+    var password = UUID.randomUUID().toString();
+    grants.provision(id, policyRole, password.toCharArray(), Instant.now().plusSeconds(60));
+    var name = PostgresGrants.username(id);
+    try (var c = admin.getConnection();
+        var q = c.createStatement()) {
+      q.execute("CREATE SCHEMA owned_by_request AUTHORIZATION " + name);
+      assertThrows(SQLException.class, () -> grants.remove(id));
+      assertThrows(SQLException.class, () -> admin.getConnection(name, password));
+      try (var row = q.executeQuery("SELECT to_regnamespace('owned_by_request') IS NOT NULL")) {
+        assertTrue(row.next());
+        assertTrue(row.getBoolean(1));
+      }
+      q.execute("DROP SCHEMA owned_by_request");
+      grants.remove(id);
+    }
+  }
+
   @BeforeAll
   static void open() throws SQLException {
     database.start();

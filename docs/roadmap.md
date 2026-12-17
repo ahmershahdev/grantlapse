@@ -16,6 +16,7 @@ Target: 2027-06-06. Request access with `kubectl`, approve it, and watch the use
   - [x] Provision the PostgreSQL login with native expiry and idempotent retries
   - [x] Create and reuse an immutable credential Secret owned by the request
 - [ ] Expiry that ends sessions and drops the user
+  - [x] Disable logins, terminate sessions and drop the PostgreSQL role on removal
 - [ ] Startup sweep tested by stopping the operator through an expiry
 
 ## M2 Identity and approval
