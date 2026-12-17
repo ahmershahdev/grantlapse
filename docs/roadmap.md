@@ -24,7 +24,7 @@ Target: 2027-06-06. Request access with `kubectl`, approve it, and watch the use
 Target: 2027-06-20. The rules hold even against a careful insider.
 
 - [x] Admission webhook that stamps the requester and makes it immutable
-- [ ] Approval limited to the approvers in the policy, with self-approval rejected
+- [x] Approval limited to the approvers in the policy, with self-approval rejected
 - [ ] Early revoke by the requester, an approver or an administrator
 - [ ] Emergency access with a required reason and a louder notification
 - [ ] Threat model with a test for each listed abuse
