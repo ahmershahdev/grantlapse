@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "projects": {
+    "dashboard": {
+      "projectType": "application",
+      "root": "dashboard",
+      "sourceRoot": "dashboard",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "dashboard/main.ts",
+            "index": "dashboard/index.html",
+            "tsConfig": "dashboard/tsconfig.json",
+            "outputPath": "dist/dashboard",
+            "baseHref": "/dashboard/",
+            "outputHashing": "all",
+            "optimization": {
+              "scripts": true,
+              "styles": { "minify": true, "inlineCritical": false },
+              "fonts": false
+            },
+            "styles": ["dashboard/dashboard.css"],
+            "assets": [{ "glob": "logo.svg", "input": ".", "output": "." }]
+          }
+        }
+      }
+    }
+  }
+}
