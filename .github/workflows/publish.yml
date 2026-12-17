@@ -98,6 +98,9 @@ jobs:
           WEB_DIGEST: ${{ steps.web.outputs.digest }}
         run: |
           set -euo pipefail
+          PREVIOUS_CHART_VERSION=$(yq -r '.version' charts/grantlapse/Chart.yaml)
+          PREVIOUS_APP_VERSION=$(yq -r '.appVersion' charts/grantlapse/Chart.yaml)
+          export PREVIOUS_CHART_VERSION PREVIOUS_APP_VERSION
           cp -R charts/grantlapse release-chart
           cp LICENSE CHANGELOG.md release-chart/
           yq -i '.version = strenv(VERSION) | .appVersion = strenv(VERSION)' release-chart/Chart.yaml
@@ -119,6 +122,13 @@ jobs:
                   text, count = re.subn(pattern, ref, text)
                   assert count == 1, f"Expected one {component} image in {filename}"
               path.write_text(text)
+          readme = Path("release-chart/README.md")
+          documentation = readme.read_text(encoding="utf-8")
+          for previous in (os.environ["PREVIOUS_CHART_VERSION"], os.environ["PREVIOUS_APP_VERSION"]):
+              documentation = documentation.replace(previous, version)
+          if not version.startswith("0."):
+              documentation = documentation.replace("preview chart", "chart")
+          readme.write_text(documentation, encoding="utf-8")
           PY
           helm lint release-chart --kube-version 1.35.0
           helm package release-chart --destination release
