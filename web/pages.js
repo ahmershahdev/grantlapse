@@ -11,7 +11,7 @@ const home = `
 <section class="hero">
   <div class="intro"><p class="eyebrow">Database access control</p>
   <h1>Access with<br>an <em>end time.</em></h1>
-  <p class="lede">GrantLapse gives each approved PostgreSQL request its own login. When time runs out, the operator closes its sessions and removes access.</p>
+  <p class="lede">GrantLapse gives each approved PostgreSQL or MySQL request its own login. When time runs out, the operator closes its sessions and removes access.</p>
   <a class="cta" href="/guide">Explore the resource guide <span aria-hidden="true">↗</span></a></div>
   <figure class="instrument"><figcaption><span>Grant duration</span><span>Example</span></figcaption>
   <div class="dial"><div><b>01<span>:</span>00</b><small>HOURS : MINUTES</small></div></div>

@@ -1,11 +1,11 @@
 export const repository = "https://github.com/ahmershahdev/grantlapse";
 export const summary =
-  "Request, approve and automatically remove temporary PostgreSQL access with GrantLapse, an open-source Kubernetes operator.";
+  "Request, approve and automatically remove temporary PostgreSQL and MySQL access with GrantLapse, an open-source Kubernetes operator.";
 export const resources = [
   [
     "DatabaseServer",
     "Where access lives",
-    "Identifies the database engine and endpoint. The administrator credential is referenced by the name of a Secret in the same namespace.",
+    "Identifies the PostgreSQL or MySQL endpoint. The administrator credential is referenced by the name of a Secret in the same namespace.",
   ],
   [
     "AccessPolicy",
