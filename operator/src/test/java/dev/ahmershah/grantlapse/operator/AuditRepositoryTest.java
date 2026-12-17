@@ -42,6 +42,28 @@ class AuditRepositoryTest {
                           Instant.now().toString()))));
       repository.record(request);
       repository.record(request);
+      var filter = new AuditRepository.Filter(null, null, null, null);
+      assertEquals(
+          1,
+          repository.search("test", new DecisionIdentity.Actor("alice", false), filter, 10).size());
+      assertTrue(
+          repository
+              .search("test", new DecisionIdentity.Actor("bob", false), filter, 10)
+              .isEmpty());
+      assertEquals(
+          1, repository.search("test", new DecisionIdentity.Actor("bob", true), filter, 10).size());
+      assertTrue(
+          repository
+              .search(
+                  "test",
+                  new DecisionIdentity.Actor("alice", false),
+                  new AuditRepository.Filter(null, "review' OR '1'='1", null, null),
+                  10)
+              .isEmpty());
+      assertTrue(
+          repository
+              .search("other", new DecisionIdentity.Actor("alice", true), filter, 10)
+              .isEmpty());
       try (var connection = data.getConnection();
           var statement = connection.createStatement()) {
         try (var rows =

@@ -1,6 +1,7 @@
 package dev.ahmershah.grantlapse.operator;
 
 import io.fabric8.kubernetes.client.KubernetesClient;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
@@ -19,10 +20,17 @@ import java.util.stream.Collectors;
 public class DashboardEndpoint {
   private final KubernetesClient client;
   private final DecisionIdentity identity;
+  private final AuditStore audit;
 
   public DashboardEndpoint(KubernetesClient client, DecisionIdentity identity) {
+    this(client, identity, null);
+  }
+
+  @Inject
+  public DashboardEndpoint(KubernetesClient client, DecisionIdentity identity, AuditStore audit) {
     this.client = client;
     this.identity = identity;
+    this.audit = audit;
   }
 
   public record PolicyView(String name, String server, String role, int maxDurationMinutes) {}
@@ -41,7 +49,11 @@ public class DashboardEndpoint {
       String credentialSecret,
       List<String> actions) {}
 
-  public record Dashboard(String username, List<PolicyView> policies, List<RequestView> requests) {}
+  public record Dashboard(
+      String username,
+      List<PolicyView> policies,
+      List<RequestView> requests,
+      boolean auditAvailable) {}
 
   @GET
   public Dashboard dashboard(
@@ -75,7 +87,8 @@ public class DashboardEndpoint {
       if (view != null) requests.add(view);
     }
     requests.sort(Comparator.comparing(RequestView::name));
-    return new Dashboard(actor.username(), available, List.copyOf(requests));
+    return new Dashboard(
+        actor.username(), available, List.copyOf(requests), audit != null && audit.enabled());
   }
 
   private static RequestView view(
