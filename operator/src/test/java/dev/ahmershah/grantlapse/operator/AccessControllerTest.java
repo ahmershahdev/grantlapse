@@ -14,6 +14,29 @@ class AccessControllerTest {
   KubernetesClient client;
 
   @Test
+  void finalizesCleanedRequestsAfterTheirServerIsRetired() {
+    var request = new AccessRequest();
+    request.setMetadata(
+        new ObjectMetaBuilder().withName("completed").withNamespace("testing").build());
+    request.setSpec(new AccessRequest.Spec("reader", 1, "Fixture", "analyst"));
+    var stored = client.resource(request).create();
+    stored.setStatus(
+        new AccessRequest.Status(
+            "Expired",
+            "analyst",
+            "manager",
+            null,
+            null,
+            "retired",
+            "former-server",
+            "reader",
+            "1",
+            null));
+    var expired = client.resource(stored).replaceStatus();
+    assertDoesNotThrow(() -> new AccessController(client).cleanup(expired, null));
+  }
+
+  @Test
   void ignoresUserSuppliedIdentityAndBindsVerifiedApprovalBeforeProvisioning() {
     var namespace = "testing";
     var server = new DatabaseServer();
