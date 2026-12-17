@@ -20,6 +20,15 @@
   </dependencyManagement>
   <dependencies>
     <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-rest-jackson</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-junit</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>dev.ahmershah.grantlapse</groupId>
       <artifactId>grantlapse-core</artifactId>
       <version>${project.version}</version>
