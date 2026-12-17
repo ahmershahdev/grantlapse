@@ -1,0 +1,109 @@
+name: Publish release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Verify release version
+        id: version
+        run: |
+          version=$(helm show chart charts/grantlapse | awk '$1 == "version:" {print $2}')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          existing=$(git ls-remote --tags origin "refs/tags/v$version")
+          [[ -z "$existing" ]]
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+          python3 scripts/check-chart-crds.py
+          helm lint charts/grantlapse --kube-version 1.35.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: ./mvnw -B -ntp -DskipTests package
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --ignore-scripts && npm run build:dashboard
+        working-directory: web
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        id: operator
+        with:
+          context: operator
+          platforms: linux/amd64,linux/arm64
+          tags: ghcr.io/ahmershahdev/grantlapse-operator:${{ steps.version.outputs.value }}
+          push: true
+          sbom: true
+          provenance: mode=max
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        id: web
+        with:
+          context: web
+          platforms: linux/amd64,linux/arm64
+          tags: ghcr.io/ahmershahdev/grantlapse-web:${{ steps.version.outputs.value }}
+          push: true
+          sbom: true
+          provenance: mode=max
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign and verify images
+        env:
+          OPERATOR_DIGEST: ${{ steps.operator.outputs.digest }}
+          WEB_DIGEST: ${{ steps.web.outputs.digest }}
+        run: |
+          for image in "ghcr.io/ahmershahdev/grantlapse-operator@$OPERATOR_DIGEST" "ghcr.io/ahmershahdev/grantlapse-web@$WEB_DIGEST"; do
+            cosign sign --yes "$image"
+            cosign verify --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/publish.yml@refs/heads/main" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com "$image" > /dev/null
+          done
+      - name: Package and release Helm chart
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.value }}
+          OPERATOR_DIGEST: ${{ steps.operator.outputs.digest }}
+          WEB_DIGEST: ${{ steps.web.outputs.digest }}
+        run: |
+          cp -R charts/grantlapse release-chart
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          values = Path("release-chart/values.yaml")
+          text = values.read_text()
+          version = os.environ["VERSION"]
+          for component in ("operator", "web"):
+              tag = f"ghcr.io/ahmershahdev/grantlapse-{component}:{version}"
+              assert text.count(tag) == 1, "Chart image does not match release version"
+              text = text.replace(tag, f"{tag}@{os.environ[component.upper() + '_DIGEST']}")
+          values.write_text(text)
+          PY
+          helm lint release-chart --kube-version 1.35.0
+          helm package release-chart --destination release
+          (cd release && sha256sum "grantlapse-$VERSION.tgz" > SHA256SUMS)
+          gh release create "v$VERSION" release/* --target "$GITHUB_SHA" --prerelease \
+            --title "GrantLapse $VERSION" --notes "Preview release with the Helm chart, signed multi-architecture operator and dashboard images, and image SBOMs."
