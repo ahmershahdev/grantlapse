@@ -2,6 +2,7 @@ package dev.ahmershah.grantlapse.operator;
 
 import dev.ahmershah.grantlapse.core.Phase;
 import dev.ahmershah.grantlapse.engines.DatabaseGrants;
+import dev.ahmershah.grantlapse.engines.OwnedObjectsException;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.javaoperatorsdk.operator.api.reconciler.*;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -46,6 +47,9 @@ public class AccessController implements Reconciler<AccessRequest>, Cleaner<Acce
         }
         default -> UpdateControl.noUpdate();
       };
+    } catch (OwnedObjectsException e) {
+      throw new IllegalStateException(
+          "The login is disabled. Database ownership requires administrative cleanup.");
     } catch (SQLException e) {
       throw new IllegalStateException(
           "Database reconciliation failed, SQL state " + e.getSQLState());
@@ -186,6 +190,9 @@ public class AccessController implements Reconciler<AccessRequest>, Cleaner<Acce
         remove(live);
       }
       return DeleteControl.defaultDelete();
+    } catch (OwnedObjectsException e) {
+      throw new IllegalStateException(
+          "The login is disabled. Database ownership requires administrative cleanup.");
     } catch (SQLException e) {
       throw new IllegalStateException("Database cleanup failed, SQL state " + e.getSQLState());
     }

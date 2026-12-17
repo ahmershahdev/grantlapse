@@ -100,6 +100,16 @@ public final class PostgresGrants implements DatabaseGrants {
         lock(connection, id);
         if (existsAndOwned(connection, id)) {
           endSessions(connection, id);
+          try (var ownership =
+              connection.prepareStatement(
+                  "SELECT 1 FROM pg_shdepend WHERE refclassid='pg_authid'::regclass AND refobjid=(SELECT oid FROM pg_roles WHERE rolname=?) AND deptype='o' LIMIT 1")) {
+            ownership.setString(1, username(id));
+            try (var rows = ownership.executeQuery()) {
+              if (rows.next()) {
+                throw new OwnedObjectsException();
+              }
+            }
+          }
           try (var sql = connection.createStatement()) {
             sql.execute("DROP ROLE " + login);
           }

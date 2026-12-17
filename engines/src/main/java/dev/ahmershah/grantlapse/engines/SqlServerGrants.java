@@ -126,6 +126,17 @@ public final class SqlServerGrants implements DatabaseGrants {
           }
         }
         if (owned(connection, id, true)) {
+          try (var ownership =
+              connection.prepareStatement(
+                  "SELECT 1 FROM sys.schemas WHERE principal_id=DATABASE_PRINCIPAL_ID(?) UNION ALL SELECT 1 FROM sys.objects WHERE principal_id=DATABASE_PRINCIPAL_ID(?)")) {
+            ownership.setString(1, loginName(id));
+            ownership.setString(2, loginName(id));
+            try (var rows = ownership.executeQuery()) {
+              if (rows.next()) {
+                throw new OwnedObjectsException();
+              }
+            }
+          }
           execute(connection, "DROP USER " + login);
         }
         if (loginExists) {

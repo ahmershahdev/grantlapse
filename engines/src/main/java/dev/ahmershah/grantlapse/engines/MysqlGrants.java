@@ -100,6 +100,19 @@ public final class MysqlGrants implements DatabaseGrants {
           }
         }
         awaitSessions(connection, id);
+        String definer = username(id) + "@%";
+        try (var ownership =
+            connection.prepareStatement(
+                "SELECT 1 FROM INFORMATION_SCHEMA.VIEWS WHERE DEFINER=? UNION ALL SELECT 1 FROM INFORMATION_SCHEMA.ROUTINES WHERE DEFINER=? UNION ALL SELECT 1 FROM INFORMATION_SCHEMA.TRIGGERS WHERE DEFINER=? UNION ALL SELECT 1 FROM INFORMATION_SCHEMA.EVENTS WHERE DEFINER=? LIMIT 1")) {
+          for (int index = 1; index <= 4; index++) {
+            ownership.setString(index, definer);
+          }
+          try (var rows = ownership.executeQuery()) {
+            if (rows.next()) {
+              throw new OwnedObjectsException();
+            }
+          }
+        }
         execute(connection, "DROP USER " + account);
       } finally {
         unlock(connection, id);

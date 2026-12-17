@@ -55,7 +55,7 @@ class PostgresGrantsTest extends GrantContract {
     try (var c = admin.getConnection();
         var q = c.createStatement()) {
       q.execute("CREATE SCHEMA owned_by_request AUTHORIZATION " + name);
-      assertThrows(SQLException.class, () -> grants.remove(id));
+      assertThrows(OwnedObjectsException.class, () -> grants.remove(id));
       assertThrows(SQLException.class, () -> admin.getConnection(name, password));
       try (var row = q.executeQuery("SELECT to_regnamespace('owned_by_request') IS NOT NULL")) {
         assertTrue(row.next());
