@@ -327,6 +327,22 @@ footer {
   align-items: center;
   gap: 1.4rem;
 }
+button.cta {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border: 0;
+}
+.network-status {
+  background: #e6edcd;
+  padding: 0.7rem 5%;
+  border-bottom: 1px solid #aab8a9;
+  text-align: center;
+  color: #233c27;
+}
+.network-status[hidden] {
+  display: none;
+}
 .guide {
   max-width: 48rem;
   margin: auto;

@@ -36,11 +36,21 @@ const notFound = `<section class="state-page">
 <div class="state-actions"><a class="cta" href="/">Return home <span aria-hidden="true">↗</span></a><a href="/guide">Resource guide</a></div>
 </section>`;
 
+const offlinePage = `<section class="state-page">
+<div class="state-mark" aria-hidden="true">OFFLINE<span></span></div>
+<h1>Connection <em>unavailable.</em></h1>
+<p class="lede">GrantLapse cannot reach its server right now. This page will reconnect automatically when the server becomes available.</p>
+<div class="state-actions"><button class="cta" type="button" id="retry-connection">Retry connection <span aria-hidden="true">↗</span></button></div>
+</section>`;
+
 export function page(path, origin, nonce, assets) {
   const isGuide = path === "/guide";
   const isPublic = path === "/" || isGuide;
+  const isOffline = path === "/offline";
   const title = !isPublic
-    ? "Page not found · GrantLapse"
+    ? isOffline
+      ? "Offline · GrantLapse"
+      : "Page not found · GrantLapse"
     : isGuide
       ? "Resource guide · GrantLapse"
       : "GrantLapse · Temporary database access";
@@ -82,9 +92,11 @@ export function page(path, origin, nonce, assets) {
 <title>${title}</title><meta name="theme-color" content="#153e36">
 ${isPublic ? `<meta name="description" content="${summary}"><link rel="canonical" href="${canonical}"><meta property="og:title" content="${title}"><meta property="og:description" content="${summary}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><script type="application/ld+json" nonce="${nonce}">${JSON.stringify({ "@context": "https://schema.org", "@graph": schema })}</script>` : '<meta name="robots" content="noindex, follow">'}
 <link rel="icon" type="image/svg+xml" href="${assets.logo}"><link rel="stylesheet" href="${assets.style}">
-</head><body><a class="skip" href="#content">Skip to content</a><header><div class="wrap bar">
+<script defer nonce="${nonce}" src="${assets.network}"></script>
+</head><body${isOffline ? ' data-offline="true"' : ""}><a class="skip" href="#content">Skip to content</a><header><div class="wrap bar">
 <a class="brand" href="/"><img src="${assets.logo}" alt="" width="34" height="34">GrantLapse</a>
 <nav aria-label="Main"><a href="/guide"${isGuide ? ' aria-current="page"' : ""}>Guide</a><a href="${repository}">GitHub ↗</a></nav></div></header>
-<main class="wrap" id="content">${isPublic ? (isGuide ? guide : home) : notFound}</main>
+<div class="network-status" id="network-status" role="status" hidden>Connection unavailable. Reconnecting automatically.</div>
+<main class="wrap" id="content">${isPublic ? (isGuide ? guide : home) : isOffline ? offlinePage : notFound}</main>
 <footer><div class="wrap bar"><span>GrantLapse · Apache 2.0</span><div class="maintainer"><span>Maintained by <a href="${maintainer.website}">${maintainer.name}</a></span><a href="mailto:${maintainer.email}">${maintainer.email}</a></div></div></footer></body></html>`;
 }
