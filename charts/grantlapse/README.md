@@ -1,11 +1,39 @@
 # GrantLapse Helm chart
 
+GrantLapse provisions independently approved, temporary database logins for PostgreSQL, MySQL and SQL Server.
+It ends sessions and removes the login and credential Secret at expiry or revocation.
+
+[Website](https://grantlapse.ahmershah.dev) · [Documentation](https://github.com/ahmershahdev/grantlapse/wiki)
+· [Changelog](https://github.com/ahmershahdev/grantlapse/blob/main/CHANGELOG.md)
+
+| Access workspace | Audit history |
+| --- | --- |
+| ![Request dashboard](https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/screenshots/dashboard.png) | ![Audit events](https://raw.githubusercontent.com/ahmershahdev/grantlapse/main/docs/screenshots/audit-history.png) |
+
+The screenshots use synthetic test records.
+
 Install one release per namespace on Kubernetes 1.34 or later. The chart registers the CRDs and a fail-closed
 admission webhook scoped to that namespace. The operator can manage requests and their Secrets there, and create
 TokenReviews across the cluster. It cannot read Secrets in other namespaces.
 
-Packages and checksums are distributed through [GitHub releases](https://github.com/ahmershahdev/grantlapse/releases).
-Install the preview release from its versioned chart package.
+Install the signed OCI preview chart, version 0.1.1, with the v0.1.0 application.
+
+```bash
+helm upgrade --install grantlapse oci://ghcr.io/ahmershahdev/charts/grantlapse \
+  --version 0.1.1 --namespace grantlapse --create-namespace --wait --timeout 15m
+```
+
+Verify the chart's keyless signature using the publishing workflow's GitHub identity.
+
+```bash
+cosign verify --certificate-identity \
+  https://github.com/ahmershahdev/grantlapse/.github/workflows/publish-helm.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  ghcr.io/ahmershahdev/charts/grantlapse:0.1.1
+```
+
+The original preview package and signed checksums remain available through
+[GitHub releases](https://github.com/ahmershahdev/grantlapse/releases).
 
 ```bash
 helm upgrade --install grantlapse \
@@ -49,9 +77,9 @@ cosign verify-blob --bundle SHA256SUMS.bundle \
 sha256sum --ignore-missing -c SHA256SUMS
 ```
 
-For future releases, update the chart version and image tags, wait for CI on main, and create the protected version tag
-at that commit using an authorized maintainer account. Dispatch the Publish release workflow on main. The workflow
-requires that the tag already points to the selected commit and rejects an existing release.
+For application releases, update both chart and app versions and image tags, wait for CI on main, and create the
+protected version tag at that commit. Dispatch the Publish release workflow. For chart-only updates, bump the chart
+version, keep the signed application image digests, and dispatch Publish Helm chart after CI passes.
 
 Before uninstalling, stop submissions and remove all AccessRequests, waiting for their cleanup finalizers.
 The pre-delete hook refuses uninstallation while any requests remain. CRDs are retained so other releases can
