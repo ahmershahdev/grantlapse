@@ -49,6 +49,9 @@ spec:
   reason: Verify the quarterly report`;
 
 export function llmsIndex(origin) {
+  const path = new URL(repository).pathname;
+  const source = "https://raw.githubusercontent.com" + path + "/main";
+  const wiki = "https://raw.githubusercontent.com/wiki" + path;
   return `# GrantLapse
 
 > ${summary}
@@ -61,18 +64,18 @@ GrantLapse v0.1.0 is a public preview. Managing real access requires a configure
 
 - [Resource guide](${origin}/guide): Overview of the three Kubernetes custom resources and request lifecycle.
 - [Full text guide](${origin}/llms-full.txt): Machine-readable deployment, access, security and audit documentation.
-- [Project README](${repository}/blob/main/README.md): Screenshots, architecture, data model and technology stack.
-- [Installation](${repository}/wiki/Installation-and-configuration): Helm, TLS, Kubernetes identities and OIDC.
-- [Access workflow](${repository}/wiki/Access-workflow): Request, approval, credentials and expiry.
-- [Architecture](${repository}/wiki/Architecture-and-data-model): Resource model, grant state machine and audit database ERD.
-- [Audit and notifications](${repository}/wiki/Audit-and-notifications): Ledger, filters, delivery settings and metrics.
-- [Security model](${repository}/blob/main/docs/threat-model.md): Trust boundaries and executable abuse checks.
+- [Project README](${source}/README.md): Screenshots, architecture, data model and technology stack.
+- [Installation](${wiki}/Installation-and-configuration.md): Helm, TLS, Kubernetes identities and OIDC.
+- [Access workflow](${wiki}/Access-workflow.md): Request, approval, credentials and expiry.
+- [Architecture](${wiki}/Architecture-and-data-model.md): Resource model, grant state machine and audit database ERD.
+- [Audit and notifications](${wiki}/Audit-and-notifications.md): Ledger, filters, delivery settings and metrics.
+- [Security model](${source}/docs/threat-model.md): Trust boundaries and executable abuse checks.
 
 ## Optional
 
 - [Preview release](${repository}/releases/tag/v0.1.0): Signed images, Helm chart, archives and checksums.
-- [Roadmap](${repository}/blob/main/docs/roadmap.md): Implemented milestones and future v1.0 work.
-- [Contributing](${repository}/blob/main/CONTRIBUTING.md): Build, testing and contribution workflow.
+- [Roadmap](${source}/docs/roadmap.md): Implemented milestones and future v1.0 work.
+- [Contributing](${source}/CONTRIBUTING.md): Build, testing and contribution workflow.
 `;
 }
 
@@ -128,11 +131,19 @@ PostgreSQL also sets native password expiry. MySQL and SQL Server depend on a ru
 - GET /v1/audit filters the actor's audit history by phase, request and time, and supports CSV export.
 
 The REST API is served by the Quarkus operator and requires HTTPS and explicit bearer authentication. No database credentials or bearer tokens appear in the public guide.
+Submission JSON contains id (UUID), policy, durationMinutes, reason and optional emergency. Decision JSON contains uid, resourceVersion and action. A stale decision returns HTTP 409.
 
 ## Audit and notifications
 
 An optional TLS-verified PostgreSQL audit database is migrated with Flyway. Lifecycle history is projected into an append-only ledger, with authorized filtering and CSV export.
 The notification outbox supports HMAC-signed HTTPS webhooks and SMTP email with required STARTTLS and up to eight attempts. Event UUIDs identify deliveries for deduplication. Prometheus metrics and alerts monitor failed and overdue removals.
+
+Configure the dedicated audit database using QUARKUS_DATASOURCE__AUDIT__JDBC_URL, QUARKUS_DATASOURCE__AUDIT__USERNAME and QUARKUS_DATASOURCE__AUDIT__PASSWORD. Configure GRANTLAPSE_NOTIFICATIONS_WEBHOOK_URL, GRANTLAPSE_NOTIFICATIONS_WEBHOOK_SECRET and/or GRANTLAPSE_NOTIFICATIONS_EMAIL using a runtime Secret. The webhook signing secret must contain at least 32 characters. SMTP uses standard Quarkus mailer settings.
+
+## Technology and verification
+
+Java 21, Quarkus 4, Quarkus Operator SDK, JDBC, Flyway, PostgreSQL, Angular 22, TypeScript, Node.js 24, Kubernetes and Helm.
+Build with ./mvnw verify and run npm ci, npm run lint, npm test and npm run build:dashboard in web/. Testcontainers, kind, Playwright, axe-core and GitHub Actions cover the engine contract, admissions, cleanup, browser workflow and chart installation. SQL Server Developer tests require the Microsoft container license opt-in.
 
 ## Security boundaries
 

@@ -113,8 +113,10 @@ SQL Server tests require the Microsoft container license opt-in.
 - [Architecture and data model][architecture] · [Audit and notifications][audit]
 - [Security and operations][security] · [Development and release process][development]
 - [Threat model](docs/threat-model.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md)
+- [LLM documentation index](llms.txt) · [Full machine-readable guide](llms-full.txt)
 
 Run `./mvnw verify` and, in `web/`, `npm ci`, `npm run lint`, `npm test` and `npm run build:dashboard`.
+Regenerate the machine-readable guides with `npm run docs:llms` in `web/` when documentation changes.
 The v0.1.0 preview is publicly released. OLM, the combined three-engine demo, minimum engine permissions documentation
 and Artifact Hub publication are tracked for v1.0.
 

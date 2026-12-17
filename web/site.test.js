@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { once } from "node:events";
 import { createSite } from "./site.js";
 
@@ -27,6 +28,11 @@ test("HTML uses a fresh nonce and canonical metadata for each route", async (t) 
     );
     assert.equal(res.headers.get("Cache-Control"), "no-store");
     assert.ok(html.includes('href="https://docs.example.test' + path + '"'));
+    assert.ok(
+      html.includes(
+        'rel="describedby" href="https://docs.example.test/llms.txt"',
+      ),
+    );
     const data = JSON.parse(html.match(/<script[^>]*>(.*?)<\/script>/s)[1]);
     assert.equal(
       data["@graph"].some((item) => item["@type"] === "BreadcrumbList"),
@@ -276,5 +282,15 @@ test("the browser guide and full text document describe the same access workflow
   ]) {
     assert.ok(html.includes(label));
     assert.ok(fullText.includes(label));
+  }
+});
+
+test("repository discovery files match the canonical site's current documents", async (t) => {
+  const get = await fixture(t, { origin: undefined });
+  for (const name of ["llms.txt", "llms-full.txt"]) {
+    const file = await readFile(new URL("../" + name, import.meta.url), "utf8");
+    const response = await get("/" + name);
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), file);
   }
 });
