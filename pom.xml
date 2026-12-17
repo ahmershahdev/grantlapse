@@ -10,7 +10,6 @@
     <module>core</module>
     <module>engines</module>
     <module>operator</module>
-    <module>api</module>
   </modules>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>

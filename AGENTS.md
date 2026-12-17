@@ -23,7 +23,7 @@ are a large product to run when all a team needs is access that ends.
 - Grants use predefined roles from the policy. Never build SQL from request text; quote identifiers per engine
 - Set native expiry where the engine has it, but treat the reconciler as the authority and sweep on every start
 - Passwords go to a Secret owned by the request and never to logs, events or the store
-- Modules: `core` (policy and state rules, no framework imports), `engines`, `operator`, `api`, `web`
+- Modules: `core` (policy and state rules, no framework imports), `engines`, `operator` (including HTTP API), `web`
 
 ## Stack
 
