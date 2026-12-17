@@ -18,7 +18,8 @@ are a large product to run when all a team needs is access that ends.
 ## Public guide
 
 Run `npm start` in `web/` to read the public guide at `http://127.0.0.1:4173`. Set `PUBLIC_ORIGIN` to configure
-the canonical HTTPS origin. The sitemap and crawler documents default to `https://deletesense.ahmershah.dev`.
+the canonical HTTPS origin. Pages, structured data, the sitemap and crawler files default to
+`https://grantlapse.ahmershah.dev`.
 
 ## Status
 

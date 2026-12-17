@@ -36,6 +36,40 @@ test("HTML uses a fresh nonce and canonical metadata for each route", async (t) 
   assert.equal(nonces.size, 3);
 });
 
+test("pages and crawler documents default to the GrantLapse domain", async (t) => {
+  const get = await fixture(t, { origin: undefined });
+  const origin = "https://grantlapse.ahmershah.dev";
+  for (const path of ["/", "/guide"]) {
+    const html = await (await get(path)).text();
+    assert.ok(html.includes(`rel="canonical" href="${origin}${path}"`));
+    assert.ok(html.includes(`property="og:url" content="${origin}${path}"`));
+    const graph = JSON.parse(html.match(/<script[^>]*>(.*?)<\/script>/s)[1])[
+      "@graph"
+    ];
+    assert.equal(
+      graph.find((item) => item["@type"] === "WebSite").url,
+      origin + "/",
+    );
+    if (path === "/guide") {
+      const crumbs = graph.find((item) => item["@type"] === "BreadcrumbList");
+      assert.deepEqual(
+        crumbs.itemListElement.map((item) => item.item),
+        [origin + "/", origin + path],
+      );
+    }
+  }
+  const robots = await (await get("/robots.txt")).text();
+  assert.ok(robots.split("\n").includes("Sitemap: " + origin + "/sitemap.xml"));
+  const sitemap = await (await get("/sitemap.xml")).text();
+  assert.deepEqual(
+    [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]),
+    [origin + "/", origin + "/guide"],
+  );
+  for (const path of ["/llms.txt", "/llms-full.txt"]) {
+    assert.ok((await (await get(path)).text()).includes(origin + "/guide"));
+  }
+});
+
 test("public assets are immutable and support conditional requests", async (t) => {
   const get = await fixture(t);
   const body = await (await get("/")).text();
