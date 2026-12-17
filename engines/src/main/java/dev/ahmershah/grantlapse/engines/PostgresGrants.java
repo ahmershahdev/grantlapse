@@ -10,11 +10,16 @@ import javax.sql.DataSource;
 import org.postgresql.PGConnection;
 import org.postgresql.util.PasswordUtil;
 
-public final class PostgresGrants {
+public final class PostgresGrants implements DatabaseGrants {
   private final DataSource admin;
 
   public PostgresGrants(DataSource admin) {
     this.admin = admin;
+  }
+
+  @Override
+  public String loginName(UUID id) {
+    return username(id);
   }
 
   public static String username(UUID requestId) {
