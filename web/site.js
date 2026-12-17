@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
 import { page } from "./pages.js";
-import { plainGuide, repository, summary } from "./guide.js";
-import { publicOrigin } from "./site-config.js";
+import { llmsIndex, plainGuide } from "./guide.js";
+import { defaultOrigin, publicOrigin } from "./site-config.js";
 import { dashboardHandler } from "./dashboard-server.js";
 
 function asset(file, type) {
@@ -49,7 +49,7 @@ function worker(origin) {
 }
 
 export function createSite({
-  origin = "https://grantlapse.ahmershah.dev",
+  origin = defaultOrigin,
   limit = 180,
   totalLimit = 1200,
   now = () => performance.timeOrigin + performance.now(),
@@ -88,13 +88,7 @@ export function createSite({
           `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${["/", "/guide"].map((path) => "<url><loc>" + origin + path + "</loc></url>").join("")}</urlset>\n`,
         ],
       ],
-      [
-        "/llms.txt",
-        [
-          "text/plain",
-          `# GrantLapse\n\n> ${summary}\n\n## Documentation\n\n- [Resource guide](${origin}/guide)\n- [Full text](${origin}/llms-full.txt)\n- [Source](${repository})\n`,
-        ],
-      ],
+      ["/llms.txt", ["text/plain", llmsIndex(origin)]],
       ["/llms-full.txt", ["text/plain", plainGuide(origin)]],
     ].map(([path, [type, body]]) => [
       path,

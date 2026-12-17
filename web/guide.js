@@ -48,6 +48,109 @@ spec:
   durationMinutes: 60
   reason: Verify the quarterly report`;
 
+export function llmsIndex(origin) {
+  return `# GrantLapse
+
+> ${summary}
+
+Base URL: ${origin}/
+
+GrantLapse v0.1.0 is a public preview. Managing real access requires a configured Kubernetes operator, database endpoints and an identity provider.
+
+## Documentation
+
+- [Resource guide](${origin}/guide): Overview of the three Kubernetes custom resources and request lifecycle.
+- [Full text guide](${origin}/llms-full.txt): Machine-readable deployment, access, security and audit documentation.
+- [Project README](${repository}/blob/main/README.md): Screenshots, architecture, data model and technology stack.
+- [Installation](${repository}/wiki/Installation-and-configuration): Helm, TLS, Kubernetes identities and OIDC.
+- [Access workflow](${repository}/wiki/Access-workflow): Request, approval, credentials and expiry.
+- [Architecture](${repository}/wiki/Architecture-and-data-model): Resource model, grant state machine and audit database ERD.
+- [Audit and notifications](${repository}/wiki/Audit-and-notifications): Ledger, filters, delivery settings and metrics.
+- [Security model](${repository}/blob/main/docs/threat-model.md): Trust boundaries and executable abuse checks.
+
+## Optional
+
+- [Preview release](${repository}/releases/tag/v0.1.0): Signed images, Helm chart, archives and checksums.
+- [Roadmap](${repository}/blob/main/docs/roadmap.md): Implemented milestones and future v1.0 work.
+- [Contributing](${repository}/blob/main/CONTRIBUTING.md): Build, testing and contribution workflow.
+`;
+}
+
 export function plainGuide(origin) {
-  return `# GrantLapse\n\n> ${summary}\n\n${resources.map(([kind, , body]) => "## " + kind + "\n\n" + body).join("\n\n")}\n\n## Request lifecycle\n\n${lifecycle.map(([title, body]) => title + " ? " + body).join("\n\n")}\n\n${emergency}\n\n## Request example\n\n\`\`\`yaml\n${example}\n\`\`\`\n\nResource guide: ${origin}/guide\nSource: ${repository}\nMaintainer: ${maintainer.name} ? ${maintainer.website}\nContact: ${maintainer.email}\n`;
+  return `# GrantLapse
+
+> ${summary}
+
+## Project status
+
+GrantLapse v0.1.0 is a public preview. The public website hosts the guide and dashboard shell. A configured Kubernetes installation and OIDC identity provider are needed for real grants.
+The release includes a Helm chart, signed Linux AMD64 and ARM64 images, SPDX SBOMs, SLSA provenance and signed downloadable archives.
+
+## Installation
+
+Kubernetes 1.34 or later and Helm are required. Install the public chart:
+
+\`\`\`bash
+helm upgrade --install grantlapse \\
+  ${repository}/releases/download/v0.1.0/grantlapse-0.1.0.tgz \\
+  --namespace grantlapse --create-namespace
+\`\`\`
+
+Configure a TLS-verified database endpoint, admin Secret, predefined role and AccessPolicy. For the Angular dashboard, configure the Kubernetes API server to trust the OIDC issuer and map usernames used by the policy. Set web.oidcAuthority, web.oidcClientId and operator.audience in Helm. Register the configured HTTPS origin plus /dashboard/ as the authorization-code redirect URI.
+
+${resources.map(([kind, , body]) => "## " + kind + "\n\n" + body).join("\n\n")}
+
+## Request lifecycle
+
+${lifecycle.map(([title, body]) => "- **" + title + "** — " + body).join("\n")}
+
+${emergency}
+
+The legal phases are Requested, Approved, Active, Expired, Revoked, Denied and Failed. The controller reconciles overdue or unfinished removals after restarts.
+
+## Request example
+
+\`\`\`yaml
+${example}
+\`\`\`
+
+## Supported database engines
+
+CI verifies the shared grant contract on PostgreSQL 17–19, MySQL 8.4 and 9.7, and SQL Server 2022 and 2025.
+PostgreSQL also sets native password expiry. MySQL and SQL Server depend on a running reconciler to enforce the grant deadline. If owned database objects prevent removal, the account stays disabled while cleanup is retried.
+
+## Access API
+
+- GET /v1/dashboard returns the actor's permitted policies and requests.
+- POST /v1/dashboard/requests submits an access request using the actor's own token.
+- POST /v1/requests/NAME/decision accepts an action, current uid and resourceVersion for confirmation, approval, denial or revocation.
+- GET /v1/requests/NAME/credential?uid=UID reveals credentials only to the owner of an active grant.
+- GET /v1/audit filters the actor's audit history by phase, request and time, and supports CSV export.
+
+The REST API is served by the Quarkus operator and requires HTTPS and explicit bearer authentication. No database credentials or bearer tokens appear in the public guide.
+
+## Audit and notifications
+
+An optional TLS-verified PostgreSQL audit database is migrated with Flyway. Lifecycle history is projected into an append-only ledger, with authorized filtering and CSV export.
+The notification outbox supports HMAC-signed HTTPS webhooks and SMTP email with required STARTTLS and up to eight attempts. Event UUIDs identify deliveries for deduplication. Prometheus metrics and alerts monitor failed and overdue removals.
+
+## Security boundaries
+
+Admission stamps the authenticated requester, and approval requires a different policy-authorized identity. SQL identifiers are validated and quoted per engine. Temporary passwords live in owned immutable Kubernetes Secrets. The dashboard uses OIDC with PKCE, origin and fetch metadata checks, nonce CSP, rate limiting, and no-store authenticated responses.
+Namespace administrators must protect policy, status and Secret access. Never use the public documentation site as a production database access control endpoint.
+
+## More documentation
+
+- [Resource guide](${origin}/guide)
+- [Documentation index](${origin}/llms.txt)
+- [Source and README](${repository})
+- [GitHub wiki](${repository}/wiki)
+- [Helm chart](${repository}/blob/main/charts/grantlapse/README.md)
+- [Security model](${repository}/blob/main/docs/threat-model.md)
+- [Roadmap](${repository}/blob/main/docs/roadmap.md)
+
+Maintainer: ${maintainer.name} — ${maintainer.website}
+Contact: ${maintainer.email}
+License: Apache-2.0
+`;
 }
