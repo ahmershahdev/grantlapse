@@ -1,9 +1,11 @@
 package dev.ahmershah.grantlapse.operator;
 
+import com.microsoft.sqlserver.jdbc.SQLServerDataSource;
 import com.mysql.cj.jdbc.MysqlDataSource;
 import dev.ahmershah.grantlapse.engines.DatabaseGrants;
 import dev.ahmershah.grantlapse.engines.MysqlGrants;
 import dev.ahmershah.grantlapse.engines.PostgresGrants;
+import dev.ahmershah.grantlapse.engines.SqlServerGrants;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
@@ -11,7 +13,12 @@ import java.util.Base64;
 import org.postgresql.ds.PGSimpleDataSource;
 
 final class DatabaseTarget {
-  record Target(DatabaseServer.Spec spec, String username, String password) {}
+  record Target(DatabaseServer.Spec spec, String username, String password) {
+    @Override
+    public String toString() {
+      return "DatabaseTarget[" + spec.engine() + "]";
+    }
+  }
 
   static Target load(KubernetesClient client, String namespace, String name, String expectedUid) {
     var server = client.resources(DatabaseServer.class).inNamespace(namespace).withName(name).get();
@@ -32,6 +39,7 @@ final class DatabaseTarget {
     return switch (target.spec().engine()) {
       case "PostgreSQL" -> new PostgresGrants(postgres(target));
       case "MySQL" -> new MysqlGrants(mysql(target));
+      case "SQLServer" -> new SqlServerGrants(sqlServer(target));
       default -> throw new IllegalStateException("Unsupported database engine");
     };
   }
@@ -67,6 +75,21 @@ final class DatabaseTarget {
     } catch (SQLException e) {
       throw new IllegalStateException("Invalid MySQL connection settings");
     }
+  }
+
+  static SQLServerDataSource sqlServer(Target target) {
+    var spec = target.spec();
+    var db = new SQLServerDataSource();
+    db.setServerName(spec.host());
+    db.setPortNumber(spec.port());
+    db.setDatabaseName(spec.database());
+    db.setEncrypt("true");
+    db.setTrustServerCertificate(false);
+    db.setLoginTimeout(5);
+    db.setSocketTimeout(30000);
+    db.setUser(target.username());
+    db.setPassword(target.password());
+    return db;
   }
 
   private static String decode(String value) {

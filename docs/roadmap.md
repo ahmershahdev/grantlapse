@@ -34,10 +34,10 @@ Target: 2027-06-20. The rules hold even against a careful insider.
 Target: 2027-07-04. Three engines, one behaviour.
 
 - [x] MySQL engine: user, role, session end and drop
-- [ ] SQL Server engine: login, database user, role, session end and drop
-- [ ] Shared contract test suite that every engine must pass
-- [ ] Objects owned by a temporary user are reassigned or reported before the drop
-- [ ] Supported version matrix tested in CI
+- [ ] SQL Server engine: login, database user, role, session end and drop (live verification pending license opt-in)
+- [ ] Shared contract test suite that every engine must pass (PostgreSQL and MySQL pass)
+- [ ] Objects owned by a temporary user are reassigned or reported before the drop (verified for PostgreSQL and MySQL)
+- [ ] Supported version matrix tested in CI (PostgreSQL 17–19 and MySQL 8.4/9.7 pass; SQL Server gated)
 
 ## M4 Web page and audit
 
