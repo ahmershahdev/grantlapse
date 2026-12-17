@@ -36,10 +36,16 @@ public final class GrantIssuer {
 
   private final RequestSecrets secrets;
   private final PostgresGrants database;
+  private final Runnable checkCurrent;
 
   public GrantIssuer(RequestSecrets secrets, PostgresGrants database) {
+    this(secrets, database, () -> {});
+  }
+
+  GrantIssuer(RequestSecrets secrets, PostgresGrants database, Runnable checkCurrent) {
     this.secrets = secrets;
     this.database = database;
+    this.checkCurrent = checkCurrent;
   }
 
   public Receipt issue(ObjectMeta request, Approval approval, Policy policy, Instant now)
@@ -54,6 +60,7 @@ public final class GrantIssuer {
   }
 
   private char[] passwordFor(ObjectMeta request) {
+    checkCurrent.run();
     var secret = secrets.getOrCreate(request);
     byte[] bytes = Base64.getDecoder().decode(secret.getData().get("password"));
     char[] password = new char[bytes.length];

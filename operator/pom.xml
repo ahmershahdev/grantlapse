@@ -21,6 +21,16 @@
   <dependencies>
     <dependency>
       <groupId>dev.ahmershah.grantlapse</groupId>
+      <artifactId>grantlapse-core</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkiverse.operatorsdk</groupId>
+      <artifactId>quarkus-operator-sdk</artifactId>
+      <version>8.0.0</version>
+    </dependency>
+    <dependency>
+      <groupId>dev.ahmershah.grantlapse</groupId>
       <artifactId>grantlapse-engines</artifactId>
       <version>${project.version}</version>
     </dependency>
@@ -45,4 +55,17 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>io.quarkus</groupId>
+        <artifactId>quarkus-maven-plugin</artifactId>
+        <version>4.0.2</version>
+        <extensions>true</extensions>
+        <executions>
+          <execution><goals><goal>build</goal></goals></execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

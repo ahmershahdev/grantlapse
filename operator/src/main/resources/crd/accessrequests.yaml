@@ -36,4 +36,11 @@ spec:
               properties:
                 phase: {type: string, enum: [Requested, Approved, Active, Expired, Revoked, Denied, Failed]}
                 expiresAt: {type: string, format: date-time}
+                approvedBy: {type: string, minLength: 1, maxLength: 253}
+                verifiedRequester: {type: string, minLength: 1, maxLength: 253}
+                approvedAt: {type: string, format: date-time}
+                serverRef: {type: string, minLength: 1, maxLength: 253}
+                serverUid: {type: string, minLength: 1, maxLength: 64}
+                role: {type: string, minLength: 1, maxLength: 63}
+                policyVersion: {type: string, minLength: 1}
                 credentialSecretRef: {type: string, minLength: 1, maxLength: 253, pattern: '^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$'}
