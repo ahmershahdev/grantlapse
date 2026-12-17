@@ -33,21 +33,22 @@ The authenticated workspace screenshots use synthetic test identities and record
 - OIDC/PKCE dashboard for requesting, approval, revocation and time-limited credential retrieval.
 - PostgreSQL, MySQL and SQL Server adapters with engine-specific login and session cleanup.
 - Append-only audit history, filtered CSV exports, HMAC-signed webhook and email notifications with bounded retries.
-- Signed AMD64 and ARM64 images, SPDX SBOMs, provenance, and a TLS-enabled Helm chart with scoped RBAC.
+- Signed AMD64 and ARM64 images, SPDX SBOMs, provenance, and a signed OCI Helm chart with TLS and scoped RBAC.
 
 ## Quick start
 
-Use Kubernetes 1.34 or later and Helm to install the public v0.1.0 preview.
+Use Kubernetes 1.34 or later and Helm to install the signed OCI chart (0.1.1, application v0.1.0).
 
 ```bash
-helm upgrade --install grantlapse \
-  https://github.com/ahmershahdev/grantlapse/releases/download/v0.1.0/grantlapse-0.1.0.tgz \
+helm upgrade --install grantlapse oci://ghcr.io/ahmershahdev/charts/grantlapse \
+  --version 0.1.1 \
   --namespace grantlapse --create-namespace --wait --timeout 15m
 ```
 
 Configure your database endpoint, predefined role, admin Secret and OIDC issuer before issuing real grants.
 The public website includes the guide and dashboard shell. A configured installation provides the authenticated workspace.
 Read the [installation guide][install], [access workflow][workflow] and [Helm chart](charts/grantlapse/README.md).
+See the [changelog](CHANGELOG.md) and chart reference for signature verification and offline installation.
 
 ## Architecture
 
