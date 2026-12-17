@@ -21,6 +21,9 @@ Run `npm start` in `web/` to read the public guide at `http://127.0.0.1:4173`. S
 the canonical HTTPS origin. Pages, structured data, the sitemap and crawler files default to
 `https://grantlapse.ahmershah.dev`.
 
+After the first successful visit, the public site's service worker caches its offline fallback and versioned assets.
+The page checks server reachability and restores navigation when the connection returns. Live pages remain uncached.
+
 ## MySQL access
 
 Register a `DatabaseServer` with engine `MySQL`, a TLS-verified MySQL 8.4 endpoint, and an admin Secret

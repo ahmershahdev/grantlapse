@@ -19,8 +19,33 @@ function asset(file, type) {
 
 const style = asset("site.css", "text/css; charset=utf-8");
 const logo = asset("logo.svg", "image/svg+xml");
-const assets = new Map([style, logo].map((entry) => [entry.path, entry]));
-const paths = { style: style.path, logo: logo.path };
+const network = asset("network.js", "text/javascript; charset=utf-8");
+const assets = new Map(
+  [style, logo, network].map((entry) => [entry.path, entry]),
+);
+const paths = { style: style.path, logo: logo.path, network: network.path };
+const workerSource = readFileSync(
+  new URL("worker.js", import.meta.url),
+  "utf8",
+);
+
+function cacheEntry(type, bytes) {
+  const tag = createHash("sha256").update(bytes).digest("hex");
+  return { type, bytes, tag: '"' + tag + '"' };
+}
+
+function worker(origin) {
+  const precache = ["/offline", ...assets.keys()];
+  const version = createHash("sha256")
+    .update(workerSource)
+    .update(page("/offline", origin, "version", paths))
+    .update(JSON.stringify(precache))
+    .digest("hex");
+  return cacheEntry(
+    "text/javascript; charset=utf-8",
+    `const offlineCache=${JSON.stringify("grantlapse-offline-" + version)};\nconst precache=${JSON.stringify(precache)};\n${workerSource}`,
+  );
+}
 
 export function createSite({
   origin = "https://grantlapse.ahmershah.dev",
@@ -28,6 +53,7 @@ export function createSite({
   now = Date.now,
 } = {}) {
   origin = publicOrigin(origin);
+  const serviceWorker = worker(origin);
   const counts = new Map();
   const minute = 60_000;
   let window = Math.floor(now() / minute);
@@ -60,6 +86,12 @@ export function createSite({
     (req, res) => {
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Referrer-Policy", "no-referrer");
+      res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+      res.setHeader(
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=()",
+      );
+      res.setHeader("Strict-Transport-Security", "max-age=31536000");
       res.setHeader("Cache-Control", "no-store");
       res.setHeader(
         "Content-Security-Policy",
@@ -73,14 +105,28 @@ export function createSite({
         const nonce = randomBytes(18).toString("base64");
         res.setHeader(
           "Content-Security-Policy",
-          `default-src 'none'; style-src 'self'; img-src 'self'; script-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+          `default-src 'none'; style-src 'self'; img-src 'self'; script-src 'nonce-${nonce}'; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
         );
-        if (code !== 200) res.setHeader("X-Robots-Tag", "noindex, follow");
+        if (code !== 200 || route === "/offline")
+          res.setHeader("X-Robots-Tag", "noindex, follow");
         return send(
           code,
           "text/html; charset=utf-8",
           page(route, origin, nonce, paths),
         );
+      }
+      function cached(entry, directive) {
+        res.setHeader("Cache-Control", directive);
+        res.setHeader("ETag", entry.tag);
+        const matches = req.headers["if-none-match"]?.split(",").some((tag) => {
+          const candidate = tag.trim().replace(/^W\//, "");
+          return candidate === "*" || candidate === entry.tag;
+        });
+        if (matches) {
+          res.writeHead(304);
+          return res.end();
+        }
+        return send(200, entry.type, entry.bytes);
       }
       const current = Math.floor(now() / minute);
       if (current !== window) {
@@ -102,18 +148,23 @@ export function createSite({
         return send(405, "text/plain", "Method not allowed");
       }
       const path = req.url.split("?", 1)[0];
-      if (path === "/" || path === "/guide") {
+      if (path === "/health") {
+        res.writeHead(204);
+        return res.end();
+      }
+      if (path === "/service-worker.js") {
+        res.setHeader(
+          "Content-Security-Policy",
+          "default-src 'none'; connect-src 'self'",
+        );
+        return cached(serviceWorker, "no-cache");
+      }
+      if (path === "/" || path === "/guide" || path === "/offline") {
         return html(200, path);
       }
       const file = assets.get(path);
       if (file) {
-        res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-        res.setHeader("ETag", file.tag);
-        if (req.headers["if-none-match"] === file.tag) {
-          res.writeHead(304);
-          return res.end();
-        }
-        return send(200, file.type, file.bytes);
+        return cached(file, "public, max-age=31536000, immutable");
       }
       const document = machinePages.get(path);
       if (document) {

@@ -125,6 +125,45 @@ test("crawler documents share the configured public origin", async (t) => {
   }
 });
 
+test("versioned worker revalidates without caching page nonces", async (t) => {
+  const get = await fixture(t);
+  const worker = await get("/service-worker.js");
+  const workerBody = await worker.text();
+  assert.equal(worker.headers.get("Cache-Control"), "no-cache");
+  assert.match(workerBody, /grantlapse-offline-[a-f0-9]{64}/);
+  assert.match(workerBody, /"\/offline"/);
+  const route = "/service-worker.js";
+  const tag = worker.headers.get("ETag");
+  assert.ok(tag);
+  const unchanged = await get(route, {
+    headers: { "If-None-Match": `"old", W/${tag}` },
+  });
+  assert.equal(unchanged.status, 304);
+  assert.equal(await unchanged.text(), "");
+  assert.equal(
+    (await get(route, { headers: { "If-None-Match": '"old"' } })).status,
+    200,
+  );
+  const page = await get("/offline");
+  assert.equal(page.headers.get("Cache-Control"), "no-store");
+  assert.match(page.headers.get("X-Robots-Tag"), /noindex/);
+  assert.match(
+    page.headers.get("Content-Security-Policy"),
+    /worker-src 'self'/,
+  );
+  assert.match(await page.text(), /data-offline="true"/);
+  assert.equal((await get("/health", { method: "HEAD" })).status, 204);
+  assert.equal(
+    (
+      await get("/health", {
+        method: "POST",
+        headers: { Origin: "https://elsewhere.test" },
+      })
+    ).status,
+    405,
+  );
+});
+
 test("only reads are allowed and concurrent requests share the IP limit", async (t) => {
   let time = 0;
   const get = await fixture(t, { limit: 3, now: () => time });

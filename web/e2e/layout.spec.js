@@ -55,3 +55,82 @@ test("read the public guide on desktop and mobile with the keyboard", async (t) 
     await page.close();
   }
 });
+
+test("offline navigation uses a safe fallback and recovers the original URL", async (t) => {
+  const site = createSite({ origin: "https://docs.example.test" });
+  site.listen(0, "127.0.0.1");
+  await once(site, "listening");
+  t.after(() => new Promise((done) => site.close(done)));
+  const browser = await chromium.launch({
+    executablePath: process.env.BROWSER_PATH,
+  });
+  t.after(() => browser.close());
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 850 },
+  });
+  const page = await context.newPage();
+  const origin = "http://127.0.0.1:" + site.address().port;
+  await page.goto(origin + "/robots.txt");
+  await page.evaluate(async () => {
+    await caches.open("grantlapse-offline-old");
+    await caches.open("unrelated-cache");
+  });
+  await page.goto(origin);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const cacheNames = await page.evaluate(() => caches.keys());
+  assert.ok(!cacheNames.includes("grantlapse-offline-old"));
+  assert.ok(cacheNames.includes("unrelated-cache"));
+  const requests = await page.evaluate(async () =>
+    (
+      await Promise.all(
+        (await caches.keys()).map(async (name) =>
+          (await (await caches.open(name)).keys()).map(
+            (request) => new URL(request.url).pathname,
+          ),
+        ),
+      )
+    ).flat(),
+  );
+  assert.ok(requests.includes("/offline"));
+  assert.ok(
+    requests.every(
+      (path) => path === "/offline" || path.startsWith("/assets/"),
+    ),
+  );
+  await page.route("**/health", (route) => route.abort());
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await page.locator("#network-status:not([hidden])").waitFor();
+  assert.equal(await page.evaluate(() => navigator.onLine), true);
+  await page.unroute("**/health");
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await page.locator("#network-status[hidden]").waitFor({ state: "attached" });
+  await context.setOffline(true);
+  await page.locator("#network-status:not([hidden])").waitFor();
+  const result = await page.goto(origin + "/guide");
+  assert.equal(result.status(), 503);
+  await page.locator("[data-offline='true'] h1").waitFor();
+  assert.match(await page.locator("h1").innerText(), /Connection unavailable/);
+  const nonce = await page
+    .locator("script[nonce]")
+    .evaluate((script) => script.nonce);
+  assert.ok(
+    result
+      .headers()
+      ["content-security-policy"].includes("'nonce-" + nonce + "'"),
+  );
+  const retry = await page.reload();
+  assert.equal(retry.status(), 503);
+  const fresh = await page
+    .locator("script[nonce]")
+    .evaluate((script) => script.nonce);
+  assert.notEqual(nonce, fresh);
+  assert.ok(
+    retry
+      .headers()
+      ["content-security-policy"].includes("'nonce-" + fresh + "'"),
+  );
+  await context.setOffline(false);
+  await page.getByRole("heading", { name: "Resource guide." }).waitFor();
+  assert.equal(new URL(page.url()).pathname, "/guide");
+  await context.close();
+});
