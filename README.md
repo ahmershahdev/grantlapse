@@ -7,11 +7,13 @@
 <p align="center">
   <a href="https://grantlapse.ahmershah.dev">Website</a> ·
   <a href="https://github.com/ahmershahdev/grantlapse/wiki">Documentation</a> ·
+  <a href="https://artifacthub.io/packages/helm/grantlapse/grantlapse">Artifact Hub</a> ·
   <a href="https://github.com/ahmershahdev/grantlapse/releases/tag/v0.1.0">Latest preview</a>
 </p>
 <!-- markdownlint-enable MD033 -->
 
 [![CI][ci-badge]][ci] [![Release][release-badge]][release] [![Apache 2.0][license-badge]](LICENSE)
+[![Artifact Hub][artifacthub-badge]][artifacthub]
 
 GrantLapse is an open-source Kubernetes operator that issues a unique database login for each approved access request.
 At expiry or revocation, it ends sessions, removes the login and deletes its credential Secret. It reconciles overdue
@@ -49,6 +51,7 @@ Configure your database endpoint, predefined role, admin Secret and OIDC issuer 
 The public website includes the guide and dashboard shell. A configured installation provides the authenticated workspace.
 Read the [installation guide][install], [access workflow][workflow] and [Helm chart](charts/grantlapse/README.md).
 See the [changelog](CHANGELOG.md) and chart reference for signature verification and offline installation.
+The [Artifact Hub package][artifacthub] includes installation metadata, screenshots, Cosign signing and verified publisher status.
 
 ## Architecture
 
@@ -118,8 +121,8 @@ SQL Server tests require the Microsoft container license opt-in.
 
 Run `./mvnw verify` and, in `web/`, `npm ci`, `npm run lint`, `npm test` and `npm run build:dashboard`.
 Regenerate the machine-readable guides with `npm run docs:llms` in `web/` when documentation changes.
-The v0.1.0 preview is publicly released. OLM, the combined three-engine demo, minimum engine permissions documentation
-and Artifact Hub publication are tracked for v1.0.
+The v0.1.0 preview is publicly released and the signed Helm package is indexed on Artifact Hub. OLM, the combined
+three-engine demo, and minimum engine permissions documentation are tracked for v1.0.
 
 Maintained by [Ahmer Shah](https://ahmershah.dev) · [support@ahmershah.dev](mailto:support@ahmershah.dev)
 
@@ -130,6 +133,8 @@ Maintained by [Ahmer Shah](https://ahmershah.dev) · [support@ahmershah.dev](mai
 [release]: https://github.com/ahmershahdev/grantlapse/releases/tag/v0.1.0
 [release-badge]: https://img.shields.io/badge/preview-v0.1.0-2b7256
 [license-badge]: https://img.shields.io/badge/license-Apache--2.0-2b7256
+[artifacthub]: https://artifacthub.io/packages/helm/grantlapse/grantlapse
+[artifacthub-badge]: https://artifacthub.io/badge/repository/grantlapse
 [install]: https://github.com/ahmershahdev/grantlapse/wiki/Installation-and-configuration
 [workflow]: https://github.com/ahmershahdev/grantlapse/wiki/Access-workflow
 [architecture]: https://github.com/ahmershahdev/grantlapse/wiki/Architecture-and-data-model
