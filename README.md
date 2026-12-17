@@ -18,8 +18,9 @@ are a large product to run when all a team needs is access that ends.
 
 ## Status
 
-Planning. No code yet, so everything above describes the goal. The tasks for each milestone are in
-[docs/roadmap.md](docs/roadmap.md).
+The Java 21 modules and web tooling build in CI. Run `./mvnw verify` from the repository root.
+In `web/`, run `npm ci`, `npm run lint` and `npm test`. Database provisioning is in development.
+Track the implementation in [docs/roadmap.md](docs/roadmap.md).
 
 | Milestone | Target | Result |
 | --- | --- | --- |
