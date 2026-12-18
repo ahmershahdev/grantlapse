@@ -139,7 +139,7 @@ Maintained by [Ahmer Shah](https://ahmershah.dev) · [support@ahmershah.dev](mai
 [license-badge]: https://img.shields.io/badge/license-Apache--2.0-2b7256
 [artifacthub]: https://artifacthub.io/packages/helm/grantlapse/grantlapse
 [olm-artifacthub]: https://artifacthub.io/packages/olm/grantlapse-olm/grantlapse
-[artifacthub-badge]: https://artifacthub.io/badge/repository/grantlapse
+[artifacthub-badge]: https://img.shields.io/endpoint?url=https%3A%2F%2Fartifacthub.io%2Fbadge%2Frepository%2Fgrantlapse
 [install]: https://github.com/ahmershahdev/grantlapse/wiki/Installation-and-configuration
 [workflow]: https://github.com/ahmershahdev/grantlapse/wiki/Access-workflow
 [architecture]: https://github.com/ahmershahdev/grantlapse/wiki/Architecture-and-data-model
