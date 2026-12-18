@@ -1,12 +1,9 @@
 # Security policy
 
-Report a vulnerability through the
-[private reporting form](https://github.com/ahmershahdev/grantlapse/security/advisories/new). Do not open a public issue.
+Report a vulnerability privately by emailing [support@ahmershah.dev](mailto:support@ahmershah.dev).
 Include the version, the affected behaviour and steps to reproduce, with credentials and private data removed.
-
-If the form is unavailable, email [support@ahmershah.dev](mailto:support@ahmershah.dev) and ask for a private way to
-report.
 
 ## Supported versions
 
-There is no release yet. After the first release, fixes target the latest version.
+Version 1.0.1 is the final release. GrantLapse is archived and no version receives active security maintenance.
+Reports are welcome for historical reference, but fixes and security updates are not planned.
