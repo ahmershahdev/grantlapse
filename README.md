@@ -128,6 +128,16 @@ The [v1.0.1 release][release] includes signed multi-architecture images, signed 
 a signed OLM bundle. Both [Helm][artifacthub] and [OLM][olm-artifacthub] are listed with verified publisher status.
 The [three-engine demo](docs/demo.md) exercises five independent Docker clients and 100 concurrent dashboard reads.
 
+## Project retrospective
+
+- [Portfolio project page](https://ahmershah.dev/projects/grantlapse)
+- [Narrated walkthrough](https://ahmershah.dev/projects/grantlapse/walkthrough-720.mp4)
+- [Implementation case study](https://ahmershah.dev/blogs/grantlapse-case-study-temporary-database-access)
+- [Technical article on password expiry and session cleanup](https://ahmershah.dev/blogs/database-password-expiry-is-only-the-start)
+
+Version 1.0.1 is the final release. The source and published packages are retained for reference.
+There is no active maintenance or planned future release.
+
 Maintained by [Ahmer Shah](https://ahmershah.dev) · [support@ahmershah.dev](mailto:support@ahmershah.dev)
 
 [Apache-2.0 license](LICENSE) · [Security reporting](SECURITY.md)
