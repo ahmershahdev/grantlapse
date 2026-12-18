@@ -138,6 +138,9 @@ The [three-engine demo](docs/demo.md) exercises five independent Docker clients 
 Version 1.0.1 is the final release. The source and published packages are retained for reference.
 There is no active maintenance or planned future release.
 
+Source mirrors of this repository are available on [GitLab](https://gitlab.com/ahmershahdev/grantlapse),
+[Bitbucket](https://bitbucket.org/ahmershahdev/grantlapse) and [Codeberg](https://codeberg.org/ahmershahdev/grantlapse).
+
 Maintained by [Ahmer Shah](https://ahmershah.dev) · [support@ahmershah.dev](mailto:support@ahmershah.dev)
 
 [Apache-2.0 license](LICENSE) · [Security reporting](SECURITY.md)
